@@ -13,6 +13,10 @@ jobs:
   supply-chain:
     name: Verrous de la chaîne de livraison
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: python3 scripts/check_supply_chain_pins.py
@@ -30,6 +34,11 @@ jobs:
           jq -e '.spdxVersion and .packages' supply-chain.spdx.json >/dev/null
           sha256sum supply-chain.spdx.json package-lock.json backend/uv.lock > supply-chain-checksums.sha256
           sha256sum --check supply-chain-checksums.sha256
+      - name: Publier l'attestation de provenance
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-checksums: supply-chain-checksums.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: supply-chain-evidence
