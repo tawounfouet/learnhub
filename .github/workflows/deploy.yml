@@ -1,8 +1,8 @@
 name: Déploiement
 
 # Recette : chaque commit de main dont la CI est verte, une fois la recette créée (variable de
-# dépôt STAGING_PROVISIONED=true). Avant cela, le workflow l'indique sans rien déployer : statut
-# « non provisionné », distinct d'un déploiement réussi (LFS-RM-004).
+# dépôt STAGING_PROVISIONED=true). Avant cela, le workflow échoue explicitement : une absence de
+# cible ne peut jamais être confondue avec un déploiement réussi (LFS-RM-004).
 # Production : chaque étiquette v* (approbation requise sur l'environnement GitHub). Une
 # étiquette ou un lancement manuel vers un environnement absent échoue toujours.
 on:
@@ -32,11 +32,12 @@ jobs:
       vars.STAGING_PROVISIONED != 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Aucun déploiement
+      - name: Refuser le faux succès sans cible
         run: |
           msg="Recette non provisionnée : aucun déploiement de ${{ github.event.workflow_run.head_sha }}. Créer la recette (infra/README.md) puis définir la variable de dépôt STAGING_PROVISIONED=true."
-          echo "::notice::$msg"
+          echo "::error::$msg"
           echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   target:
     name: Cible
@@ -96,6 +97,8 @@ jobs:
     name: Image de l'API
     needs: [target, eligibility]
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     permissions:
       contents: read
       packages: write
@@ -109,7 +112,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      - id: build
+        uses: docker/build-push-action@v7
         with:
           context: backend
           push: true
@@ -228,6 +232,43 @@ jobs:
           domain=$(ansible-inventory -i "$INVENTORY" --list \
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["_meta"]["hostvars"].popitem()[1]["app_domain"])')
           echo "url=https://$domain" >> "$GITHUB_OUTPUT"
+      - name: Vérifier la release réellement exposée
+        if: steps.hosts.outputs.ready == 'true'
+        working-directory: .
+        env:
+          DEPLOY_ENVIRONMENT: ${{ needs.target.outputs.environment }}
+          DEPLOY_URL: ${{ steps.url.outputs.url }}
+          EXPECTED_SHA: ${{ needs.target.outputs.sha }}
+          IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors \
+            "$DEPLOY_URL/api/v1/health" >/dev/null
+
+          front_release=$(curl --fail --silent --show-error \
+            "$DEPLOY_URL/version.json?release=$EXPECTED_SHA")
+          front_sha=$(jq -er '.commit_sha' <<<"$front_release")
+          if [ "$front_sha" != "$EXPECTED_SHA" ]; then
+            echo "::error::Le front expose $front_sha au lieu de $EXPECTED_SHA."
+            exit 1
+          fi
+
+          api_release=$(curl --fail --silent --show-error \
+            "$DEPLOY_URL/api/v1/telemetry")
+          api_sha=$(jq -er '.release' <<<"$api_release")
+          if [ "$api_sha" != "$EXPECTED_SHA" ]; then
+            echo "::error::L'API expose $api_sha au lieu de $EXPECTED_SHA."
+            exit 1
+          fi
+
+          {
+            echo "## Déploiement vérifié"
+            echo
+            echo "- Environnement : $DEPLOY_ENVIRONMENT"
+            echo "- URL : $DEPLOY_URL"
+            echo "- SHA front et API : $EXPECTED_SHA"
+            echo "- Digest image API : $IMAGE_DIGEST"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Nettoyer
         if: always()
         run: rm -f ~/.ssh/id_ed25519 "$RUNNER_TEMP/vault-pass"

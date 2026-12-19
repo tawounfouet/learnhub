@@ -95,6 +95,12 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
       - run: uv sync --frozen
       - run: uv run ruff format --check .
       - run: uv run ruff check .
@@ -105,10 +111,11 @@ jobs:
         run: |
           uv export --frozen --no-dev --no-hashes --format requirements-txt -o /tmp/learnhub-requirements.txt
           uvx --from pip-audit pip-audit -r /tmp/learnhub-requirements.txt
-      - name: Contrat OpenAPI à jour (sinon lancer `npm run api:generate`)
+      - name: Contrat OpenAPI et types client à jour
+        working-directory: .
         run: |
-          uv run python -m app.scripts.export_openapi ../src/api/openapi.json
-          git diff --exit-code ../src/api/openapi.json
+          npm run api:generate
+          git diff --exit-code -- src/api/openapi.json src/api/schema.d.ts
       - run: docker build -t learnhub-api .
       - name: Scanner l'image backend (vulnérabilités HIGH / CRITICAL)
         uses: aquasecurity/trivy-action@v0.36.0
