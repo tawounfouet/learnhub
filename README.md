@@ -65,6 +65,7 @@ Ajouter `?simulateErrors=1` à l'URL (ou activer l'option dans **Paramètres →
 | `npm run lint` | ESLint (TypeScript, hooks React, accessibilité `jsx-a11y`) |
 | `npm run typecheck` | TypeScript en mode strict |
 | `npm run format` / `format:check` | Prettier |
+| `npm run docs:check` | Cohérence des versions, compteurs et autorités documentaires |
 | `npm test` | Tests unitaires et de composants (Vitest) |
 | `npm run test:coverage` | Idem avec couverture agrégée, plus seuil bloquant de 70 % lignes et 65 % branches sur le client HTTP réel |
 | `npm run test:e2e` | Tests Playwright : parcours, routes à 5 largeurs, audit axe en thème clair et sombre |
@@ -104,9 +105,20 @@ Principes :
 ## Qualité
 
 - TypeScript strict, ESLint (dont `jsx-a11y`) et Prettier sans erreur.
-- 147 appels de test unitaire et de composant (Vitest) ; seuils agrégés de 80 % en lignes, fonctions et instructions, 70 % en branches, plus 70 % lignes et 65 % branches sur `src/data/http/index.ts`.
-- 54 tests Playwright dans 10 specs : 3 parcours complets (desktop et mobile), routes sans erreur console ni défilement horizontal de 360 à 1440 px, audit axe-core sans violation grave en thème clair et sombre.
-- 253 tests backend pytest sur PostgreSQL 16 (`learnhub_test` ou `LH_TEST_DATABASE_URL`).
+Les compteurs distinguent les déclarations dans les sources, les cas collectés par le runner et les
+cas effectivement réussis. Les deux dernières colonnes proviennent de la CI
+[`main@c0477ea`](https://github.com/tawounfouet/learnhub/actions/runs/50538367583).
+
+| Suite | Déclarations source | Cas collectés | Cas réussis |
+|---|---:|---:|---:|
+| Vitest | 141 | 147 | 147 |
+| Playwright demo | 29 | 128 | 128 |
+| Playwright API reelle | 24 | 24 | 24 |
+| pytest backend | 233 | 253 | 253 |
+
+Vitest applique des seuils agrégés de 80 % en lignes, fonctions et instructions, 70 % en branches,
+plus 70 % lignes et 65 % branches sur `src/data/http/index.ts`. Les 29 déclarations Playwright de
+la démo produisent 128 cas après expansion des routes, thèmes et projets desktop/mobile.
 - `npm audit --omit=dev` : 0 vulnérabilité ; `pip-audit` et Trivy également en CI.
 - Chargement initial d'environ 130 ko de JavaScript compressé ; les pages, les graphiques et la palette de recherche sont chargés à la demande.
 
@@ -133,7 +145,9 @@ Le projet reste compatible avec Lovable : le plugin `lovable-tagger` n'est actif
 - Les données de la démo ne sont pas partagées entre navigateurs ou appareils (`localStorage`).
 - Sécurité : aucun secret en clair dans le dépôt, aucune vulnérabilité critique ou élevée confirmée ; restent à traiter le second facteur pour les administrateurs, la liste des sessions, le préfixe `__Host-`, le changement de mot de passe connecté et le `preload` HSTS (`docs/SECURITY.md:15-22`).
 
-Le plan de remédiation suivi pour cette version est détaillé dans [`docs/REMEDIATION.md`](docs/REMEDIATION.md). L'audit complet et son plan d'action sont dans [`INDEX.md`](INDEX.md) : [`CODEBASE_ANALYSIS.md`](CODEBASE_ANALYSIS.md), [`ANALYSE_CRITIQUE.md`](ANALYSE_CRITIQUE.md), [`RECOMMANDATIONS.md`](RECOMMANDATIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) et [`AGENTS.md`](AGENTS.md).
+Le plan actif est [`docs/governance/HYBRID_REMEDIATION_PLAN.md`](docs/governance/HYBRID_REMEDIATION_PLAN.md)
+et son registre normatif est [`docs/governance/HYBRID_STATUS_REGISTER.md`](docs/governance/HYBRID_STATUS_REGISTER.md).
+Les analyses historiques restent accessibles depuis [`INDEX.md`](INDEX.md).
 
 
 ## Chaîne de livraison reproductible

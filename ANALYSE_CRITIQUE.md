@@ -1,5 +1,12 @@
 # Analyse critique - LearnHub
 
+> **ANALYSE DATEE - NON NORMATIVE**
+>
+> Jugement formule le 19 decembre 2026 sur les baselines
+> `1644ef161cfa8cf6d2abd7e486198165533212fe` et
+> `4ffa017f23bfee8225e91e745a03691597a7c2d6`. Il ne porte aucun statut courant et n'autorise
+> aucune release. Consulter [`docs/governance/HYBRID_STATUS_REGISTER.md`](docs/governance/HYBRID_STATUS_REGISTER.md).
+
 > Document d'**opinion** : évalue les choix de conception, pas seulement l'état des lieux. Les faits bruts et la liste exhaustive des bugs sont dans [`CODEBASE_ANALYSIS.md`](./CODEBASE_ANALYSIS.md) ; ici on répond à la question « ce code est-il bon, et pourquoi ? ».
 
 ---

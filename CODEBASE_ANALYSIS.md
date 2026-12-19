@@ -1,5 +1,13 @@
 # Analyse de la codebase - LearnHub
 
+> **ANALYSE DATEE - NON NORMATIVE**
+>
+> Photographie technique du 19 decembre 2026, etablie sur la baseline applicative
+> `1644ef161cfa8cf6d2abd7e486198165533212fe` et la baseline documentaire
+> `4ffa017f23bfee8225e91e745a03691597a7c2d6`. Les statuts courants sont tenus uniquement dans
+> [`docs/governance/HYBRID_STATUS_REGISTER.md`](docs/governance/HYBRID_STATUS_REGISTER.md).
+> Une topologie de recette ou production decrite ici ne prouve pas qu'elle est provisionnee.
+
 > Analyse réalisée le 19 décembre 2026. Périmètre : SPA Vite/React à la racine, API FastAPI dans `backend/`, infrastructure Terraform/OpenTofu et Ansible dans `infra/`, CI/CD, sécurité, bugs confirmés et dette technique.
 
 ---
