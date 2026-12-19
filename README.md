@@ -19,7 +19,7 @@ Le sélecteur **« Démo : changer de vue »** (barre latérale ou menu du compt
 
 ## Démarrage
 
-Prérequis : Node.js 20 ou plus récent.
+Prérequis : Node.js 22.22.0 ou plus récent (`engines.node` dans `package.json:101`).
 
 ```sh
 npm ci          # installe les dépendances (voir .npmrc)
@@ -45,8 +45,9 @@ section « Local natif ».
 
 Les comptes de démonstration (Marie, Jean, Camille et les autres formateurs) sont créés au démarrage
 de l'API, avec le mot de passe défini par `LH_SEED_PASSWORD` (sinon affiché dans les journaux de
-l'API). Les fonctions que l'API ne propose pas encore (inscription aux cours, progression,
-tableaux de bord…) affichent « Bientôt disponible » ; elles restent utilisables dans la démo.
+l'API). Les 61 fonctions de la couche de démonstration sont branchées sur l'API : inscription,
+progression, tableaux de bord, paiement et studio y sont disponibles. En mode réel, « Bientôt
+disponible » ne doit plus apparaître ; la suite `npm run test:e2e:live` le vérifie.
 
 Après une modification de l'API, `npm run api:generate` régénère son contrat (`src/api/openapi.json`)
 et les types TypeScript du client (`src/api/schema.d.ts`). La CI vérifie qu'ils sont à jour.
@@ -102,23 +103,33 @@ Principes :
 ## Qualité
 
 - TypeScript strict, ESLint (dont `jsx-a11y`) et Prettier sans erreur.
-- 63 tests unitaires et de composants ; couverture de 97 % des lignes sur les couches domaine, données et utilitaires.
-- 86 tests Playwright : 3 parcours complets (desktop et mobile), 24 routes sans erreur console ni défilement horizontal de 360 à 1440 px, audit axe-core sans violation grave en thème clair et sombre.
-- `npm audit --omit=dev` : 0 vulnérabilité.
+- 132 appels de test unitaire et de composant (Vitest) ; seuils de couverture 80 % en lignes, fonctions et instructions, 70 % en branches sur `src/domain/`, `src/data/` et `src/lib/` (`vitest.config.ts:22`).
+- 54 tests Playwright dans 10 specs : 3 parcours complets (desktop et mobile), routes sans erreur console ni défilement horizontal de 360 à 1440 px, audit axe-core sans violation grave en thème clair et sombre.
+- 226 tests backend pytest dans 32 fichiers, sur PostgreSQL 16 (`learnhub_test` ou `LH_TEST_DATABASE_URL`).
+- `npm audit --omit=dev` : 0 vulnérabilité ; `pip-audit` et Trivy également en CI.
 - Chargement initial d'environ 130 ko de JavaScript compressé ; les pages, les graphiques et la palette de recherche sont chargés à la demande.
 
 L'intégration continue (`.github/workflows/ci.yml`) exécute l'ensemble à chaque pull request.
 
 ## Déploiement
 
-Le build est un site statique (`dist/`). Les fichiers `public/_redirects` (Netlify) et `vercel.json` (Vercel) renvoient toutes les URL vers `index.html`, nécessaire au routage côté navigateur.
+Trois cibles distinctes :
 
-Le projet reste compatible avec Lovable : le plugin `lovable-tagger` n'est actif qu'en développement.
+| Cible | Contenu | Configuration |
+|---|---|---|
+| Démonstration statique | Build mock, site statique dans `dist/` | `public/_redirects` (Netlify) et `vercel.json:1-3` (Vercel) renvoient toutes les URL vers `index.html` |
+| Aperçus de pull request | Front branché sur une branche Neon dédiée, API servie par une fonction Python Vercel | `.github/workflows/preview.yml:3-11`, `vercel.preview.json:1-15`, `api/index.py:12-16` ; PR de forks exclues |
+| Recette et production | VM avec Caddy, API systemd, PostgreSQL, worker, R2, Resend et Stripe | `.github/workflows/deploy.yml:156-224` ; recette après variable `STAGING_PROVISIONED=true`, production par tag `v*` avec approbation |
+
+La release exige `VITE_API=http` (`scripts/check-release-build.mjs:2-4`) : un build mock ne peut pas être déployé en recette ou en production. Après une modification de l'API, lancer `npm run api:generate` ; la CI refuse toute dérive du contrat.
+
+Le projet reste compatible avec Lovable : le plugin `lovable-tagger` n'est actif qu'en développement et `VITE_ROUTER=memory` réserve le routage en mémoire au build « artifact ».
 
 ## Limites connues
 
-- Pas d'authentification ni de contrôle d'accès réel : la séparation des rôles est une simulation côté navigateur.
+- En mode démonstration, la séparation des rôles est simulée dans le navigateur (`src/session/DemoSession.tsx:43-59`) : aucune donnée n'est envoyée à un serveur. En mode `VITE_API=http`, l'authentification, les rôles et la vérification d'e-mail sont appliqués par l'API (`backend/app/modules/identity/deps.py:31-80`).
 - Une seule vidéo de démonstration est utilisée pour toutes les leçons vidéo.
-- Les données ne sont pas partagées entre navigateurs ou appareils.
+- Les données de la démo ne sont pas partagées entre navigateurs ou appareils (`localStorage`).
+- Sécurité : aucun secret en clair dans le dépôt, aucune vulnérabilité critique ou élevée confirmée ; restent à traiter le second facteur pour les administrateurs, la liste des sessions, le préfixe `__Host-`, le changement de mot de passe connecté et le `preload` HSTS (`docs/SECURITY.md:15-22`).
 
-Le plan de remédiation suivi pour cette version est détaillé dans [`docs/REMEDIATION.md`](docs/REMEDIATION.md).
+Le plan de remédiation suivi pour cette version est détaillé dans [`docs/REMEDIATION.md`](docs/REMEDIATION.md). L'audit complet et son plan d'action sont dans [`INDEX.md`](INDEX.md) : [`CODEBASE_ANALYSIS.md`](CODEBASE_ANALYSIS.md), [`ANALYSE_CRITIQUE.md`](ANALYSE_CRITIQUE.md), [`RECOMMANDATIONS.md`](RECOMMANDATIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) et [`AGENTS.md`](AGENTS.md).
