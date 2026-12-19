@@ -30,7 +30,7 @@ analyses datees ne doivent pas etre utilisees pour inferer un statut courant.
 | LH-HYB-F006 | CLOTURE VERIFIE | R003-R005 | Pins, lockfiles, SBOM, checksums et provenance |
 | LH-HYB-F007 | CLOTURE VERIFIE | R009 | Couverture HTTP 79,50 % lignes et 70,96 % branches |
 | LH-HYB-F008 | CLOTURE VERIFIE | R000, R011 | Baselines et autorite documentaire explicites |
-| LH-HYB-F009 | CLOTURE VERIFIE | R000, R012 | Issues requalifiees et `main` protegee |
+| LH-HYB-F009 | PARTIEL | R000, R012 | Issues requalifiees, activation de la protection suivie par #97 |
 | LH-HYB-F010 | CLOTURE VERIFIE | R007 | Sessions par appareil implementees et testees |
 | LH-HYB-F011 | PARTIEL | R008, R014 | Code durci, qualification Friendly Captcha reelle suivie par #13 |
 | LH-HYB-F012 | CLOTURE VERIFIE | R008 | Cookie, changement de mot de passe et route dev durcis |
@@ -45,13 +45,14 @@ analyses datees ne doivent pas etre utilisees pour inferer un statut courant.
 
 | Action | Statut | Preuve principale |
 |---|---|---|
-| R000 | CLOTURE VERIFIE | #96, #97 |
+| R000 | PARTIEL | #96, protection de branche encore suivie par #97 |
 | R001-R002 | CLOTURE VERIFIE | #96 et `docs/evidence/2026-12-19_hybrid_r000_r002.md` |
 | R003-R005 | CLOTURE VERIFIE | #99 et #100 |
 | R006-R008 | CLOTURE VERIFIE | #101 |
 | R009 | CLOTURE VERIFIE | #102 et `docs/operations/HTTP_CLIENT_QUALIFICATION.md` |
 | R010 | OUVERT | Dette ciblee non bloquante |
-| R011-R012 | CLOTURE VERIFIE | PR de reconciliation documentaire et preuve #97 |
+| R011 | CLOTURE VERIFIE | PR de reconciliation documentaire |
+| R012 | PARTIEL | Issues reconciliees, protection de `main` encore a activer dans #97 |
 | R013-R014 | BLOQUE | Recette reelle a provisionner et qualifier |
 | R015 | BLOQUE | Depend de G4 |
 | R016 | OUVERT | Retrait du wheel k6 a planifier |
@@ -60,7 +61,7 @@ analyses datees ne doivent pas etre utilisees pour inferer un statut courant.
 
 | Gate | Statut | Motif |
 |---|---|---|
-| G0 | VALIDE | Baseline, registre, issues et protection de branche reconcilies |
+| G0 | PARTIEL | Baseline, registre et issues reconcilies, protection de branche en attente |
 | G1 | VALIDE | CI, contrats et build release reels controles |
 | G2 | VALIDE | Supply chain reproductible et attestee |
 | G3 | PARTIEL | Qualification Friendly Captcha reelle encore attendue |

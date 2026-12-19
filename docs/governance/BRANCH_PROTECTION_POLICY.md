@@ -1,8 +1,10 @@
 # Politique de protection de la branche main
 
-Date d'effet: 19 decembre 2026
+Date de definition: 19 decembre 2026
 
-Branche protegee: `main`
+Branche cible: `main`
+
+Statut: **EN ATTENTE D'ACTIVATION - suivi dans #97**
 
 ## Regles
 
