@@ -39,6 +39,10 @@ for workflow in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         if "uvx --from pip-audit " in line:
             fail(workflow, number, "pip-audit doit être verrouillé avec ==")
 
+python_version = (ROOT / "backend" / ".python-version").read_text(encoding="utf-8").strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", python_version):
+    errors.append("backend/.python-version: version Python exacte attendue")
+
 for dockerfile in [ROOT / "backend" / "Dockerfile"]:
     for number, line in enumerate(dockerfile.read_text(encoding="utf-8").splitlines(), start=1):
         if line.startswith("FROM "):
