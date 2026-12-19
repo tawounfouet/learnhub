@@ -228,6 +228,7 @@ def complete_mfa_session(session: UserSession) -> None:
 
 
 async def confirm_mfa_enrollment(db: AsyncSession, user: User, session: UserSession, code: str) -> list[str]:
+    user = (await db.scalars(select(User).where(User.id == user.id).with_for_update())).one()
     pending = user.mfa_pending_secret_encrypted
     if pending is None or user.mfa_enabled_at is not None:
         raise ApiError("mfa_enrollment_missing", 409, "Commencez une nouvelle configuration MFA.")
@@ -244,6 +245,8 @@ async def confirm_mfa_enrollment(db: AsyncSession, user: User, session: UserSess
 
 
 async def verify_mfa(db: AsyncSession, user: User, session: UserSession, code: str) -> None:
+    # Le verrou garantit qu'un code de secours ne peut pas être accepté deux fois en parallèle.
+    user = (await db.scalars(select(User).where(User.id == user.id).with_for_update())).one()
     encrypted = user.mfa_secret_encrypted
     if user.role is not UserRole.ADMIN or user.mfa_enabled_at is None or encrypted is None:
         raise ApiError("mfa_not_configured", 409, "Le MFA n'est pas configuré.")
@@ -262,6 +265,7 @@ async def verify_mfa(db: AsyncSession, user: User, session: UserSession, code: s
 
 
 async def rotate_recovery_codes(db: AsyncSession, user: User, code: str) -> list[str]:
+    user = (await db.scalars(select(User).where(User.id == user.id).with_for_update())).one()
     encrypted = user.mfa_secret_encrypted
     if user.mfa_enabled_at is None or encrypted is None:
         raise ApiError("mfa_not_configured", 409, "Le MFA n'est pas configuré.")
