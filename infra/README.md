@@ -266,3 +266,12 @@ Les raisons détaillées sont dans les ADR : Terraform et Ansible ([0002](../doc
 
 - **Proxy Cloudflare désactivé** : Caddy gère lui-même le TLS. Pour l'activer, `proxied = true` dans le module `edge` et chiffrement SSL de la zone en *Full (strict)*.
 - **Fichiers de verrouillage des fournisseurs** : après le premier `make init`, lancer `tofu providers lock -platform=linux_amd64 -platform=darwin_arm64` dans chaque racine et committer `.terraform.lock.hcl`.
+
+
+## Verrous de fournisseurs et provenance
+
+Chaque racine exécutable sous `infra/terraform/stacks/<environnement>/<racine>` possède un `.terraform.lock.hcl` versionné. Les verrous couvrent Linux et macOS sur architectures AMD64 et ARM64. La CI lance `tofu init -lockfile=readonly`: une résolution implicite ou un verrou absent bloque le contrôle.
+
+Les collections Ansible sont fixées à une version exacte dans `infra/ansible/requirements.yml`. Ansible Core, ansible-lint et OpenTofu sont également installés avec une version exacte dans les workflows.
+
+Les images d'infrastructure critiques sont référencées par digest. Pour une mise à jour, il faut changer ensemble le tag lisible, le digest, la documentation de preuve et laisser passer `scripts/check_supply_chain_pins.py`.

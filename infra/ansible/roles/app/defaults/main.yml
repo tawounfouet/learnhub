@@ -3,7 +3,7 @@ app_user: "{{ deploy_user | default('deploy') }}"
 app_root: /srv/learnhub
 app_domain_name: "{{ app_domain }}"
 app_acme_email: "{{ acme_email }}"
-app_caddy_image: caddy:2.10-alpine
+app_caddy_image: caddy:2.11.9-alpine@sha256:0bbb055bda6793c999bde78b1b5ce3e89f829fb031af2cf50056ea1246559fee
 
 # Variantes d'exécution (docs/INFRA.md, section 7.1 ; ADR 0009 et 0010).
 #   app_runtime : docker (Docker Compose, image GHCR) ou systemd (environnement Python par version)

@@ -1,11 +1,11 @@
 ---
 collections:
   - name: ansible.posix
-    version: ">=2.0.0"
+    version: "2.2.2"
   - name: community.general
-    version: ">=10.0.0"
+    version: "14.1.0"
   - name: community.docker
-    version: ">=4.6.0"
+    version: "5.4.0"
   - name: community.postgresql
     # postgresql_alter_system (bascule, migrate.yml) ; postgresql_set a été retiré en 5.0.
-    version: ">=5.0.0"
+    version: "5.1.5"

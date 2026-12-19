@@ -35,39 +35,67 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest]
+        os: [ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Mot de passe des comptes de démonstration, généré à chaque passage.
       - name: Mot de passe de démonstration
         run: echo "LH_SEED_PASSWORD=Lh-$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.14.0"
 
-      - name: PostgreSQL 16 et Mailpit (Ubuntu)
+      - name: PostgreSQL 16 (Ubuntu)
         if: runner.os == 'Linux'
-        env:
-          # Le script de Mailpit interroge l'API GitHub : sans jeton, la limite anonyme le fait échouer.
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16
           sudo systemctl start postgresql
-          curl -sL https://raw.githubusercontent.com/axllent/mailpit/develop/install.sh \
-            | sudo env GITHUB_TOKEN="$GITHUB_TOKEN" bash
 
-      - name: PostgreSQL 16 et Mailpit (macOS)
+      - name: PostgreSQL 16 (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install postgresql@16 mailpit
+          brew install postgresql@16
           echo "$(brew --prefix postgresql@16)/bin" >> "$GITHUB_PATH"
           brew services start postgresql@16
           for _ in $(seq 1 30); do "$(brew --prefix postgresql@16)/bin/pg_isready" -q -h localhost && break; sleep 1; done
+
+      - name: Mailpit 1.35.1 vérifié
+        run: |
+          set -euo pipefail
+          case "${RUNNER_OS}-$(uname -m)" in
+            Linux-x86_64)
+              asset=mailpit-linux-amd64.tar.gz
+              checksum=f4c0d62fcb32faa9747037990dc7667a255224055c9ed482511448fd85e94e20
+              ;;
+            macOS-x86_64)
+              asset=mailpit-darwin-amd64.tar.gz
+              checksum=53ef44158d9219f17f6373f7f5abee0febe65f1affecff3808b2390e7932484b
+              ;;
+            macOS-arm64)
+              asset=mailpit-darwin-arm64.tar.gz
+              checksum=b4a10f859ceaef30f19aa320571a4ea0c885d127e67dcede2bb4da66dd15443a
+              ;;
+            *)
+              echo "::error::Architecture Mailpit non prise en charge: ${RUNNER_OS}-$(uname -m)"
+              exit 1
+              ;;
+          esac
+          archive="$RUNNER_TEMP/$asset"
+          curl --fail --location --silent --show-error \
+            "https://github.com/axllent/mailpit/releases/download/v1.35.1/$asset" \
+            --output "$archive"
+          echo "$checksum  $archive" | shasum -a 256 --check
+          install -d "$RUNNER_TEMP/mailpit-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/mailpit-bin"
+          chmod +x "$RUNNER_TEMP/mailpit-bin/mailpit"
+          echo "$RUNNER_TEMP/mailpit-bin" >> "$GITHUB_PATH"
 
       - name: make db-native
         run: make db-native

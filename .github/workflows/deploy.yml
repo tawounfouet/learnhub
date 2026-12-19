@@ -30,7 +30,7 @@ jobs:
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       vars.STAGING_PROVISIONED != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Refuser le faux succès sans cible
         run: |
@@ -44,7 +44,7 @@ jobs:
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && vars.STAGING_PROVISIONED == 'true')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       environment: ${{ steps.target.outputs.environment }}
       sha: ${{ steps.target.outputs.sha }}
@@ -62,12 +62,12 @@ jobs:
   eligibility:
     name: Vérifier le commit et la CI de la release
     needs: target
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.target.outputs.sha }}
           fetch-depth: 0
@@ -96,24 +96,26 @@ jobs:
   image:
     name: Image de l'API
     needs: [target, eligibility]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.target.outputs.sha }}
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: backend
           push: true
@@ -121,18 +123,30 @@ jobs:
           build-args: LH_RELEASE=${{ needs.target.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          sbom: true
+          provenance: mode=max
+      - name: Attester la provenance de l'image
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-name: ghcr.io/${{ github.repository }}-api
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
 
   front:
     name: Build du front et archive de l'API
     needs: [target, eligibility]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.target.outputs.sha }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
       - run: npm ci
       - name: Build release (mode API réelle imposé)
@@ -149,18 +163,35 @@ jobs:
       - run: tar -C dist -czf front.tar.gz .
       # Code de l'API pour le moteur systemd (ADR 0009) ; ignoré par le moteur docker.
       - run: git archive --format=tar.gz -o backend.tar.gz HEAD:backend
-      - uses: actions/upload-artifact@v7
+      - name: Générer le SBOM SPDX de la release
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: release.spdx.json
+          syft-version: "v1.58.0"
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Calculer les sommes de contrôle
+        run: sha256sum front.tar.gz backend.tar.gz release.spdx.json > checksums.sha256
+      - name: Attester les archives et leur SBOM
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-checksums: checksums.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: front
           path: |
             front.tar.gz
             backend.tar.gz
+            release.spdx.json
+            checksums.sha256
           retention-days: 7
 
   deploy:
     name: Déploiement (${{ needs.target.outputs.environment }})
     needs: [target, eligibility, image, front]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: ${{ needs.target.outputs.environment }}
       url: ${{ steps.url.outputs.url }}
@@ -175,7 +206,7 @@ jobs:
       # racine edge, INFRA.md principe P6).
       INVENTORY: inventories/${{ needs.target.outputs.environment }}/hosts.${{ vars.ACTIVE_PROVIDER || 'hetzner' }}.yml
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.target.outputs.sha }}
       - id: hosts
@@ -191,19 +222,23 @@ jobs:
             exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: steps.hosts.outputs.ready == 'true'
         with:
           name: front
           path: ${{ runner.temp }}
-      - uses: actions/setup-python@v7
+      - name: Vérifier l'intégrité des artefacts
+        if: steps.hosts.outputs.ready == 'true'
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check checksums.sha256
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: steps.hosts.outputs.ready == 'true'
         with:
-          python-version: "3.12"
+          python-version: "3.13.17"
       - name: Installer Ansible
         if: steps.hosts.outputs.ready == 'true'
         run: |
-          pip install ansible-core
+          python -m pip install "ansible-core==2.22.1"
           ansible-galaxy collection install -r requirements.yml
       - name: Clé SSH et coffre
         if: steps.hosts.outputs.ready == 'true'

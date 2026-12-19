@@ -6,7 +6,7 @@
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
     environment:
       POSTGRES_USER: learnhub
       POSTGRES_PASSWORD: learnhub
@@ -23,7 +23,7 @@ services:
       retries: 20
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
