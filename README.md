@@ -66,7 +66,7 @@ Ajouter `?simulateErrors=1` à l'URL (ou activer l'option dans **Paramètres →
 | `npm run typecheck` | TypeScript en mode strict |
 | `npm run format` / `format:check` | Prettier |
 | `npm test` | Tests unitaires et de composants (Vitest) |
-| `npm run test:coverage` | Idem avec couverture (seuil : 80 % sur `domain/`, `data/`, `lib/`) |
+| `npm run test:coverage` | Idem avec couverture agrégée, plus seuil bloquant de 70 % lignes et 65 % branches sur le client HTTP réel |
 | `npm run test:e2e` | Tests Playwright : parcours, routes à 5 largeurs, audit axe en thème clair et sombre |
 | `npm run dev:api` / `build:api` | Front branché sur l'API réelle (`VITE_API=http`) |
 | `npm run test:e2e:live` | Parcours réels contre l'API (connexion, inscription et e-mail, catalogue, profil) ; API et Mailpit démarrés |
@@ -104,9 +104,9 @@ Principes :
 ## Qualité
 
 - TypeScript strict, ESLint (dont `jsx-a11y`) et Prettier sans erreur.
-- 132 appels de test unitaire et de composant (Vitest) ; seuils de couverture 80 % en lignes, fonctions et instructions, 70 % en branches sur `src/domain/`, `src/data/` et `src/lib/` (`vitest.config.ts:22`).
+- 147 appels de test unitaire et de composant (Vitest) ; seuils agrégés de 80 % en lignes, fonctions et instructions, 70 % en branches, plus 70 % lignes et 65 % branches sur `src/data/http/index.ts`.
 - 54 tests Playwright dans 10 specs : 3 parcours complets (desktop et mobile), routes sans erreur console ni défilement horizontal de 360 à 1440 px, audit axe-core sans violation grave en thème clair et sombre.
-- 226 tests backend pytest dans 32 fichiers, sur PostgreSQL 16 (`learnhub_test` ou `LH_TEST_DATABASE_URL`).
+- 253 tests backend pytest sur PostgreSQL 16 (`learnhub_test` ou `LH_TEST_DATABASE_URL`).
 - `npm audit --omit=dev` : 0 vulnérabilité ; `pip-audit` et Trivy également en CI.
 - Chargement initial d'environ 130 ko de JavaScript compressé ; les pages, les graphiques et la palette de recherche sont chargés à la demande.
 
