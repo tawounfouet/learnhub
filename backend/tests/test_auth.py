@@ -181,6 +181,7 @@ async def test_login_rejects_wrong_password_and_unknown_email_identically(client
 
 async def test_failed_logins_lock_the_account(client: httpx.AsyncClient, db: AsyncSession) -> None:
     await register(client)
+    await limiter.reset()  # l'inscription se termine désormais par une connexion séparée dans l'aide de test
     for _ in range(9):
         assert (await login(client, password="Mauvais-mot-de-passe-99")).status_code == 401
     assert await db.scalar(select(User.failed_logins)) == 9  # enregistré malgré l'échec
@@ -304,5 +305,6 @@ async def test_password_hashing_runs_off_the_event_loop(
     await register(client)
     client.cookies.clear()
     assert (await login(client)).status_code == 200
-    assert len(threads) == 2
+    # Hachage à l'inscription, connexion de l'aide `register`, puis reconnexion explicite.
+    assert len(threads) == 3
     assert threading.main_thread().name not in threads
