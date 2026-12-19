@@ -1,6 +1,6 @@
 # Image de l'API LearnHub (FastAPI). Construite par la CI, déployée par Ansible (infra/ansible).
-FROM python:3.12-slim AS build
-COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
+FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea AS build
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
@@ -11,7 +11,7 @@ RUN uv sync --frozen --no-dev
 ARG LH_RELEASE=""
 RUN printf '%s\n' "$LH_RELEASE" > RELEASE
 
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea
 # Appliquer les correctifs de sécurité Debian avant de figer l'image runtime.
 # Trivy garde la release bloquée si des vulnérabilités HIGH/CRITICAL corrigibles restent.
 RUN apt-get update \

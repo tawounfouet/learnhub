@@ -31,7 +31,7 @@ jobs:
       vars.PREVIEW_ENABLED == 'true' &&
       github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: preview
       url: ${{ steps.deploy.outputs.url }}
@@ -52,11 +52,11 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - id: neon
         name: Branche Neon de la PR
-        uses: neondatabase/create-branch-action@v6
+        uses: neondatabase/create-branch-action@fb620d43d4c565abaf088b848a4e28e5c4ea4d9c # v6
         with:
           project_id: ${{ vars.NEON_PREVIEW_PROJECT_ID }}
           branch_name: ${{ env.BRANCH }}
@@ -83,8 +83,9 @@ jobs:
                   out.write(f"{name.lower()}={url}\n")
           PY
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
+          version: "0.14.0"
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
 
@@ -99,9 +100,9 @@ jobs:
           uv run --frozen --no-dev alembic upgrade head
           uv run --frozen --no-dev python -m app.scripts.seed
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
 
       - name: Build (front et fonction Python)
@@ -109,7 +110,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           npm ci
-          npm install --global vercel@latest
+          npm install --global vercel@69.5.1
           # Configuration des aperçus : /api/* vers la fonction Python, le reste vers le front.
           cp vercel.preview.json vercel.json
           (cd backend && uv export --frozen --no-dev --no-hashes --no-emit-project -o ../requirements.txt)
@@ -128,7 +129,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Commentaire sur la PR
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           URL: ${{ steps.deploy.outputs.url }}
           SHA: ${{ github.event.pull_request.head.sha }}
@@ -172,11 +173,11 @@ jobs:
       vars.PREVIEW_ENABLED == 'true' &&
       github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: preview
     steps:
       - name: Supprimer la branche Neon
-        uses: neondatabase/delete-branch-action@v3
+        uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776 # v3
         with:
           project_id: ${{ vars.NEON_PREVIEW_PROJECT_ID }}
           branch: ${{ env.BRANCH }}

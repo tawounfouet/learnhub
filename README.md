@@ -134,3 +134,17 @@ Le projet reste compatible avec Lovable : le plugin `lovable-tagger` n'est actif
 - Sécurité : aucun secret en clair dans le dépôt, aucune vulnérabilité critique ou élevée confirmée ; restent à traiter le second facteur pour les administrateurs, la liste des sessions, le préfixe `__Host-`, le changement de mot de passe connecté et le `preload` HSTS (`docs/SECURITY.md:15-22`).
 
 Le plan de remédiation suivi pour cette version est détaillé dans [`docs/REMEDIATION.md`](docs/REMEDIATION.md). L'audit complet et son plan d'action sont dans [`INDEX.md`](INDEX.md) : [`CODEBASE_ANALYSIS.md`](CODEBASE_ANALYSIS.md), [`ANALYSE_CRITIQUE.md`](ANALYSE_CRITIQUE.md), [`RECOMMANDATIONS.md`](RECOMMANDATIONS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) et [`AGENTS.md`](AGENTS.md).
+
+
+## Chaîne de livraison reproductible
+
+Les actions GitHub sont référencées par SHA, les runtimes et outils CI par version exacte, et les images critiques par digest. Le contrôle `python3 scripts/check_supply_chain_pins.py` bloque toute réintroduction d'une référence mobile.
+
+Les releases produisent quatre preuves liées entre elles:
+
+- les archives `front.tar.gz` et `backend.tar.gz`;
+- un SBOM SPDX JSON généré par Syft;
+- un fichier `checksums.sha256`;
+- des attestations de provenance signées publiées dans GitHub, ainsi qu'une attestation OCI pour l'image API.
+
+Les sommes sont vérifiées avant tout déploiement. Les stacks OpenTofu exécutables versionnent leur `.terraform.lock.hcl` multi-plateformes et la CI les ouvre en mode `readonly`.

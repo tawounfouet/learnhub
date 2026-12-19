@@ -10,14 +10,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  supply-chain:
+    name: Verrous de la chaîne de livraison
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 scripts/check_supply_chain_pins.py
+
   quality:
     name: Lint, types, tests unitaires, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
       - run: npm ci
       # Dépendances livrées au navigateur : toute vulnérabilité connue bloque ; outillage : HIGH et plus.
@@ -41,7 +48,7 @@ jobs:
       - name: Compiler un artefact release réel sans écraser la démo
         run: VITE_API=http npm run build:release -- --outDir dist-release-ci
       - run: npm audit --omit=dev --audit-level=high
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
           path: dist
@@ -50,21 +57,21 @@ jobs:
   e2e:
     name: Tests de bout en bout et accessibilité
     needs: quality
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist
           path: dist
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: playwright-report
@@ -73,13 +80,13 @@ jobs:
 
   backend:
     name: Backend (lint, types, tests, migrations)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: backend
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16.16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
         env:
           POSTGRES_USER: learnhub
           POSTGRES_PASSWORD: learnhub
@@ -91,13 +98,14 @@ jobs:
     env:
       LH_TEST_DATABASE_URL: postgresql+asyncpg://learnhub:learnhub@localhost:5432/learnhub_test
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
+          version: "0.14.0"
           enable-cache: true
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
       - run: npm ci
         working-directory: .
@@ -110,7 +118,7 @@ jobs:
       - name: Scanner les dépendances Python figées
         run: |
           uv export --frozen --no-dev --no-hashes --format requirements-txt -o /tmp/learnhub-requirements.txt
-          uvx --from pip-audit pip-audit -r /tmp/learnhub-requirements.txt
+          uvx --from pip-audit==2.10.1 pip-audit -r /tmp/learnhub-requirements.txt
       - name: Contrat OpenAPI et types client à jour
         working-directory: .
         run: |
@@ -118,7 +126,7 @@ jobs:
           git diff --exit-code -- src/api/openapi.json src/api/schema.d.ts
       - run: docker build -t learnhub-api .
       - name: Scanner l'image backend (vulnérabilités HIGH / CRITICAL)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: learnhub-api
           format: table
@@ -129,10 +137,10 @@ jobs:
   integration:
     name: Intégration (front + API réelle)
     needs: [quality, backend]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16.16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
         env:
           POSTGRES_USER: learnhub
           POSTGRES_PASSWORD: learnhub
@@ -142,7 +150,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U learnhub" --health-interval 2s --health-timeout 3s --health-retries 20
       mailpit:
-        image: axllent/mailpit:latest
+        image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
         ports:
           - 1025:1025
           - 8025:8025
@@ -159,13 +167,14 @@ jobs:
       LH_S3_SECRET_KEY: S3RVER
       LH_S3_REGION: us-east-1
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: "22.22.0"
           cache: npm
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
+          version: "0.14.0"
           enable-cache: true
       - name: Mot de passe des comptes de démonstration (aléatoire)
         run: echo "LH_SEED_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
@@ -186,7 +195,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:live
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: integration-report

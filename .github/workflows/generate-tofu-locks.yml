@@ -1,0 +1,49 @@
+name: Génération temporaire des verrous OpenTofu
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/generate-tofu-locks.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  locks:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          tofu_version: "1.10.7"
+          tofu_wrapper: false
+      - name: Générer les verrous multi-plateformes
+        run: |
+          set -euo pipefail
+          while IFS= read -r root; do
+            echo "::group::$root"
+            tofu -chdir="$root" init -backend=false -input=false -upgrade
+            tofu -chdir="$root" providers lock \
+              -platform=linux_amd64 \
+              -platform=linux_arm64 \
+              -platform=darwin_amd64 \
+              -platform=darwin_arm64
+            echo "::endgroup::"
+          done < <(find infra/terraform/stacks -mindepth 3 -maxdepth 3 -name versions.tf -printf '%h\n' | sort)
+      - name: Publier les verrous sur la branche
+        run: |
+          set -euo pipefail
+          git add infra/terraform/stacks/*/*/.terraform.lock.hcl
+          if git diff --cached --quiet; then
+            echo "Verrous déjà à jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(infra): générer les verrous OpenTofu"
+          git push origin "HEAD:${{ github.head_ref }}"
