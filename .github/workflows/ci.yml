@@ -22,7 +22,7 @@ jobs:
           path: .
           format: spdx-json
           output-file: supply-chain.spdx.json
-          syft-version: "1.58.0"
+          syft-version: "v1.58.0"
           upload-artifact: false
           upload-release-assets: false
       - name: Vérifier et calculer les sommes de l'inventaire
