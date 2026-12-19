@@ -1,5 +1,7 @@
 """R006-R008 : MFA administrateur, sessions actives et authentification durcie."""
 
+from typing import Any
+
 import httpx
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,7 +11,7 @@ from app.modules.identity.models import User, UserRole, UserSession
 from tests.helpers import PASSWORD, csrf, login, register
 
 
-async def _pending_admin(client: httpx.AsyncClient, db: AsyncSession) -> tuple[dict, User]:
+async def _pending_admin(client: httpx.AsyncClient, db: AsyncSession) -> tuple[dict[str, Any], User]:
     await register(client)
     await db.execute(update(User).values(role=UserRole.ADMIN))
     await db.commit()

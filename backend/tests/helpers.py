@@ -35,7 +35,8 @@ async def register(client: httpx.AsyncClient, **overrides: Any) -> dict[str, Any
         password=str(overrides.get("password", PASSWORD)),
     )
     assert login_response.status_code == 200, login_response.text
-    return login_response.json()
+    data: dict[str, Any] = login_response.json()
+    return data
 
 
 async def login(
