@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHmac } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/csp-guard";
 
@@ -7,6 +8,25 @@ import { expect, test } from "../e2e/csp-guard";
 const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
 const SEED_PASSWORD = process.env.LH_SEED_PASSWORD ?? "";
 const PASSWORD = "Une phrase de passe pour les tests";
+
+function totp(secret: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secret.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(
+    Array.from({ length: Math.floor(bits.length / 8) }, (_, index) =>
+      Number.parseInt(bits.slice(index * 8, index * 8 + 8), 2),
+    ),
+  );
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const value = (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return value.toString().padStart(6, "0");
+}
 
 async function lastLinkSentTo(email: string, path: "/verify-email" | "/reset-password"): Promise<string> {
   // Mailpit : lien le plus récent vers `path` reçu à cette adresse. Les e-mails partent de la file
@@ -30,6 +50,18 @@ async function login(page: Page, email: string, password: string) {
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  if (new URL(page.url()).pathname === "/mfa") {
+    const begin = page.getByRole("button", { name: "Commencer la configuration" });
+    await expect(begin).toBeVisible();
+    await begin.click();
+    const secret = (await page.locator("code").first().textContent())?.trim();
+    expect(secret).toBeTruthy();
+    await page.getByLabel("Code à 6 chiffres").fill(totp(secret!));
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.getByRole("heading", { name: "Codes de secours" })).toBeVisible();
+    await page.getByRole("button", { name: "J'ai sauvegardé mes codes" }).click();
+    await page.waitForURL((url) => url.pathname !== "/mfa");
+  }
 }
 
 /** Liste des cours du Studio : recherche par titre, puis attente de la liste filtrée. */
