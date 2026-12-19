@@ -53,6 +53,8 @@ async function login(page: Page, email: string, password: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   if (new URL(page.url()).pathname === "/mfa") {
     const begin = page.getByRole("button", { name: "Commencer la configuration" });
+    const verify = page.getByLabel("Code MFA ou de secours");
+    await expect(begin.or(verify)).toBeVisible();
     if (await begin.isVisible()) {
       await begin.click();
       const secret = (await page.locator("code").first().textContent())?.trim();
@@ -65,7 +67,7 @@ async function login(page: Page, email: string, password: string) {
     } else {
       const secret = mfaSecrets.get(email);
       expect(secret, `Secret MFA manquant pour ${email}`).toBeTruthy();
-      await page.getByLabel("Code MFA ou de secours").fill(totp(secret!));
+      await verify.fill(totp(secret!));
       await page.getByRole("button", { name: "Valider" }).click();
     }
     await page.waitForURL((url) => url.pathname !== "/mfa");
