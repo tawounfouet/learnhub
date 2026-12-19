@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -14,9 +14,14 @@ from app.core.security import (
     csrf_token_for,
     hash_password_async,
     needs_rehash,
+    new_recovery_codes,
     new_token,
+    new_totp_secret,
     password_problem,
+    recovery_code_hash,
     token_hash,
+    totp_matches,
+    totp_uri,
     verify_password_async,
 )
 from app.core.storage import media_url
@@ -68,7 +73,14 @@ def profile_out(user: User) -> ProfileOut:
 
 
 def me_out(user: User, session: UserSession) -> MeOut:
-    return MeOut(**profile_out(user).model_dump(), csrf_token=csrf_token_for(session.token_hash))
+    pending = user.role is UserRole.ADMIN and session.mfa_verified_at is None
+    return MeOut(
+        **profile_out(user).model_dump(),
+        csrf_token=csrf_token_for(session.token_hash),
+        mfa_enabled=user.mfa_enabled_at is not None,
+        mfa_required=pending and user.mfa_enabled_at is not None,
+        mfa_enrollment_required=pending and user.mfa_enabled_at is None,
+    )
 
 
 # ---------- Sessions ----------
@@ -85,13 +97,16 @@ async def open_session(
 ) -> NewSession:
     token = new_token()
     now = utcnow()
+    pending_admin = user.role is UserRole.ADMIN
+    ttl = get_settings().mfa_pending_session_ttl if pending_admin else get_settings().session_max_age
     session = UserSession(
         user_id=user.id,
         token_hash=token_hash(token),
         remember=remember,
         created_at=now,
         last_seen_at=now,
-        expires_at=now + timedelta(seconds=get_settings().session_max_age),
+        expires_at=now + timedelta(seconds=ttl),
+        mfa_verified_at=None if pending_admin else now,
         ip=ip,
         user_agent=(user_agent or "")[:400] or None,
     )
@@ -139,6 +154,127 @@ async def revoke_user_sessions(
     if except_id is not None:
         stmt = stmt.where(UserSession.id != except_id)
     await db.execute(stmt)
+
+
+async def active_sessions(db: AsyncSession, user_id: uuid.UUID) -> list[UserSession]:
+    now = utcnow()
+    settings = get_settings()
+    return list(
+        await db.scalars(
+            select(UserSession)
+            .where(
+                UserSession.user_id == user_id,
+                UserSession.revoked_at.is_(None),
+                UserSession.expires_at > now,
+                or_(
+                    and_(
+                        UserSession.remember.is_(True),
+                        UserSession.last_seen_at
+                        > now - timedelta(seconds=settings.session_remember_idle_timeout),
+                    ),
+                    and_(
+                        UserSession.remember.is_(False),
+                        UserSession.last_seen_at > now - timedelta(seconds=settings.session_idle_timeout),
+                    ),
+                ),
+            )
+            .order_by(UserSession.last_seen_at.desc(), UserSession.id.desc())
+        )
+    )
+
+
+def _mfa_key() -> str:
+    settings = get_settings()
+    return (
+        settings.mfa_encryption_key.get_secret_value()
+        if settings.mfa_encryption_key is not None and settings.mfa_encryption_key.get_secret_value()
+        else settings.secret_key.get_secret_value()
+    )
+
+
+async def _encrypt_mfa_secret(db: AsyncSession, secret: str) -> bytes:
+    ciphertext = await db.scalar(select(func.pgp_sym_encrypt(secret, _mfa_key())))
+    if not isinstance(ciphertext, bytes):
+        raise RuntimeError("Le chiffrement du secret MFA a échoué.")
+    return ciphertext
+
+
+async def _decrypt_mfa_secret(db: AsyncSession, ciphertext: bytes) -> str:
+    secret = await db.scalar(select(func.pgp_sym_decrypt(ciphertext, _mfa_key())))
+    if not isinstance(secret, str):
+        raise RuntimeError("Le déchiffrement du secret MFA a échoué.")
+    return secret
+
+
+async def begin_mfa_enrollment(db: AsyncSession, user: User) -> tuple[str, str]:
+    if user.role is not UserRole.ADMIN:
+        raise ApiError("forbidden", 403, "Le MFA obligatoire concerne les administrateurs.")
+    if user.mfa_enabled_at is not None:
+        raise ApiError("conflict", 409, "Le MFA est déjà activé.")
+    secret = new_totp_secret()
+    user.mfa_pending_secret_encrypted = await _encrypt_mfa_secret(db, secret)
+    return secret, totp_uri(secret, user.email)
+
+
+def _recovery_material() -> tuple[list[str], list[str]]:
+    codes = new_recovery_codes()
+    return codes, [recovery_code_hash(code) for code in codes]
+
+
+def complete_mfa_session(session: UserSession) -> None:
+    now = utcnow()
+    session.mfa_verified_at = now
+    session.expires_at = now + timedelta(seconds=get_settings().session_max_age)
+
+
+async def confirm_mfa_enrollment(db: AsyncSession, user: User, session: UserSession, code: str) -> list[str]:
+    user = (await db.scalars(select(User).where(User.id == user.id).with_for_update())).one()
+    pending = user.mfa_pending_secret_encrypted
+    if pending is None or user.mfa_enabled_at is not None:
+        raise ApiError("mfa_enrollment_missing", 409, "Commencez une nouvelle configuration MFA.")
+    secret = await _decrypt_mfa_secret(db, pending)
+    if not totp_matches(secret, code):
+        raise validation_error("Code d'authentification invalide.", "code")
+    codes, hashes = _recovery_material()
+    user.mfa_secret_encrypted = pending
+    user.mfa_pending_secret_encrypted = None
+    user.mfa_enabled_at = utcnow()
+    user.mfa_recovery_hashes = hashes
+    complete_mfa_session(session)
+    return codes
+
+
+async def verify_mfa(db: AsyncSession, user: User, session: UserSession, code: str) -> None:
+    # Le verrou garantit qu'un code de secours ne peut pas être accepté deux fois en parallèle.
+    user = (await db.scalars(select(User).where(User.id == user.id).with_for_update())).one()
+    encrypted = user.mfa_secret_encrypted
+    if user.role is not UserRole.ADMIN or user.mfa_enabled_at is None or encrypted is None:
+        raise ApiError("mfa_not_configured", 409, "Le MFA n'est pas configuré.")
+    secret = await _decrypt_mfa_secret(db, encrypted)
+    accepted = totp_matches(secret, code)
+    if not accepted:
+        digest = recovery_code_hash(code)
+        hashes = list(user.mfa_recovery_hashes or [])
+        if digest in hashes:
+            hashes.remove(digest)
+            user.mfa_recovery_hashes = hashes
+            accepted = True
+    if not accepted:
+        raise validation_error("Code d'authentification ou de secours invalide.", "code")
+    complete_mfa_session(session)
+
+
+async def rotate_recovery_codes(db: AsyncSession, user: User, code: str) -> list[str]:
+    user = (await db.scalars(select(User).where(User.id == user.id).with_for_update())).one()
+    encrypted = user.mfa_secret_encrypted
+    if user.mfa_enabled_at is None or encrypted is None:
+        raise ApiError("mfa_not_configured", 409, "Le MFA n'est pas configuré.")
+    secret = await _decrypt_mfa_secret(db, encrypted)
+    if not totp_matches(secret, code):
+        raise validation_error("Code d'authentification invalide.", "code")
+    codes, hashes = _recovery_material()
+    user.mfa_recovery_hashes = hashes
+    return codes
 
 
 # ---------- Jetons envoyés par e-mail ----------
@@ -249,7 +385,7 @@ def invitation_mail(user: User, token: str, invited_by: User) -> Mail:
     )
 
 
-def password_changed_mail(user: User) -> Mail:
+def password_changed_mail(user: User, *, other_sessions_only: bool = False) -> Mail:
     return Mail(
         to=user.email,
         subject="Votre mot de passe a été modifié",
@@ -257,8 +393,12 @@ def password_changed_mail(user: User) -> Mail:
         text=(
             f"Bonjour {user.first_name},\n\n"
             "Le mot de passe de votre compte LearnHub vient d'être modifié, "
-            "et toutes vos sessions ont été fermées.\n"
-            "Si vous n'êtes pas à l'origine de ce changement, "
+            + (
+                "et vos autres sessions ont été fermées.\n"
+                if other_sessions_only
+                else "et toutes vos sessions ont été fermées.\n"
+            )
+            + "Si vous n'êtes pas à l'origine de ce changement, "
             "réinitialisez votre mot de passe sans attendre.\n\n"
             "L'équipe LearnHub"
         ),
@@ -280,18 +420,14 @@ async def find_user_by_email(db: AsyncSession, email: str) -> User | None:
 
 async def register(
     db: AsyncSession, *, first_name: str, last_name: str, email: str, password: str, timezone: str
-) -> User:
+) -> User | None:
     _check_password(password, first_name=first_name, last_name=last_name, email=email)
+    password_hash = await hash_password_async(password)
     if await db.scalar(select(User.id).where(User.email == email)) is not None:
-        raise ApiError(
-            "conflict",
-            409,
-            "Un compte existe déjà avec cette adresse e-mail.",
-            errors=[{"field": "email", "message": "Adresse déjà utilisée."}],
-        )
+        return None
     user = User(
         email=email,
-        password_hash=await hash_password_async(password),
+        password_hash=password_hash,
         first_name=first_name,
         last_name=last_name,
         role=UserRole.LEARNER,
@@ -303,6 +439,23 @@ async def register(
     db.add(user)
     await db.flush()
     return user
+
+
+async def change_password(
+    db: AsyncSession, user: User, session: UserSession, current_password: str, new_password: str
+) -> None:
+    if not await verify_password_async(user.password_hash, current_password):
+        raise ApiError(
+            "invalid_password",
+            403,
+            "Mot de passe actuel incorrect.",
+            errors=[{"field": "currentPassword", "message": "Mot de passe actuel incorrect."}],
+        )
+    _check_password(new_password, first_name=user.first_name, last_name=user.last_name, email=user.email)
+    user.password_hash = await hash_password_async(new_password)
+    user.failed_logins = 0
+    user.locked_until = None
+    await revoke_user_sessions(db, user.id, except_id=session.id)
 
 
 class LoginFailure(Exception):

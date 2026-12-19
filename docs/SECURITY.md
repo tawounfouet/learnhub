@@ -1,6 +1,6 @@
 # Revue de sécurité - OWASP ASVS niveau 2
 
-**Statut** : revue initiale du 13 décembre 2026 (préparation du jalon J5), à refaire avant la mise en production.
+**Statut** : revue mise à jour le 19 décembre 2026 après R006-R008, à requalifier sur la cible exposée avant la mise en production.
 **Référentiel** : OWASP ASVS 5.0, niveau 2, chapitre par chapitre. Les exigences sans objet pour LearnHub (OAuth fournisseur, WebRTC, etc.) sont omises.
 **Périmètre** : API FastAPI (`backend/`), front React (`src/`), back-office SQLAdmin, gabarits d'infrastructure (`infra/ansible`). Les services tiers (Stripe, Resend, Cloudflare R2, Neon, Friendly Captcha) sont hors périmètre, sauf leur intégration.
 
@@ -15,10 +15,10 @@ Constats, par priorité :
 | N° | Constat | Priorité | Échéance |
 | --- | --- | --- | --- |
 | S-1 | ~~Widget Friendly Captcha absent du front~~ : corrigé (widget sur l'inscription) | - | Fait |
-| S-2 | Pas de second facteur (MFA), même pour les administrateurs | Haute | J5 |
-| S-3 | L'inscription révèle qu'une adresse a déjà un compte (409) | Moyenne | J5 (décision) |
-| S-4 | Cookie de session sans préfixe `__Host-` | Basse | J5 |
-| S-5 | Pas de changement de mot de passe en étant connecté (seulement par lien e-mail) | Basse | J5 |
+| S-2 | ~~Pas de second facteur pour les administrateurs~~ : corrigé par TOTP obligatoire et codes de secours | - | Fait |
+| S-3 | ~~Inscription révélant les adresses connues~~ : corrigé par réponse 202 neutre | - | Fait |
+| S-4 | ~~Cookie sans préfixe `__Host-`~~ : corrigé dans les environnements exposés | - | Fait |
+| S-5 | ~~Pas de changement connecté~~ : corrigé, avec révocation des autres sessions | - | Fait |
 | S-6 | HSTS sans `preload` | Basse | Après stabilisation du domaine |
 
 Corrigés dans cette revue : contrat OpenAPI servi en production (désormais masqué en recette et en production), absence de CSP sur l'application, absence d'`npm audit` en CI.
@@ -48,7 +48,7 @@ Corrigés dans cette revue : contrat OpenAPI servi en production (désormais mas
 | Content-Security-Policy | Conforme | Politique unique `security/csp.json` (§ 4), appliquée par Caddy et Nginx et par `vite preview` dans les tests de bout en bout ; aucun script en ligne |
 | HSTS | Partiel | `max-age=31536000; includeSubDomains` ; `preload` différé (S-6) |
 | Autres en-têtes | Conforme | `X-Content-Type-Options`, `X-Frame-Options: DENY` et `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy` |
-| Cookies | Partiel | `HttpOnly`, `Secure`, `SameSite=Lax` ; préfixe `__Host-` manquant (S-4) |
+| Cookies | Conforme | `HttpOnly`, `Secure`, `SameSite=Lax` ; `__Host-lh_session`, `Path=/` et aucun `Domain` dans les environnements exposés |
 | Liens externes | Conforme | `rel="noopener noreferrer"` sur les liens sortants |
 
 ### V4 - API et services web
@@ -76,9 +76,9 @@ Corrigés dans cette revue : contrat OpenAPI servi en production (désormais mas
 | Anti-force brute | Conforme | 10 essais par minute et par IP, verrouillage du compte 15 min après 10 échecs |
 | Anti-robots à l'inscription | Conforme | Friendly Captcha (sans cookie) : widget sur l'inscription, clé de site servie par `GET /auth/captcha`, jeton vérifié côté serveur en mode fermé, exigé en recette et en production (S-1 corrigé) |
 | Réinitialisation | Conforme | Jeton à usage unique, aléatoire 256 bits, stocké haché, à durée limitée ; réponse identique que le compte existe ou non ; toutes les sessions révoquées |
-| Énumération des comptes | Partiel | Mot de passe oublié neutre ; l'inscription répond 409 sur une adresse connue (S-3) |
-| Second facteur | **À faire** | Aucun (S-2) ; ré-authentification déjà exigée pour les actions sensibles (`confirm-password`) |
-| Changement de mot de passe | Partiel | Uniquement par lien e-mail (S-5) |
+| Énumération des comptes | Conforme | Mot de passe oublié et inscription ont une réponse identique pour une adresse connue ou inconnue |
+| Second facteur | Conforme pour l'administration | TOTP obligatoire avant tout droit admin, secret chiffré, codes de secours à usage unique et session en attente limitée à 10 minutes |
+| Changement de mot de passe | Conforme | Mot de passe actuel requis, politique complète, révocation des autres sessions et notification |
 
 ### V7 - Sessions
 
@@ -86,7 +86,7 @@ Corrigés dans cette revue : contrat OpenAPI servi en production (désormais mas
 | --- | --- | --- |
 | Jetons | Conforme | Aléatoires 256 bits, stockés hachés (SHA-256), nouvelle session à chaque connexion |
 | Expiration | Conforme | Inactivité 12 h (30 jours avec « rester connecté »), durée maximale 30 jours |
-| Révocation | Conforme | Déconnexion, réinitialisation du mot de passe, suspension et anonymisation révoquent toutes les sessions ; pas encore de liste des sessions ni de déconnexion à distance dans le compte (amélioration possible, hors niveau 2) |
+| Révocation | Conforme | Liste limitée aux sessions actives, révocation distante unitaire ou globale, comportement explicite pour la session courante |
 
 ### V8 - Autorisations
 
@@ -135,14 +135,6 @@ Corrigés dans cette revue : contrat OpenAPI servi en production (désormais mas
 ## 3. Constats ouverts
 
 **S-1 - Widget Friendly Captcha (corrigé).** L'API exige `captchaToken` à l'inscription dès que l'environnement est exposé. Le formulaire charge le SDK à la demande, avec la clé de site donnée par `GET /auth/captcha`. Il refuse l'envoi tant que le contrôle n'est pas terminé et relance le contrôle après chaque refus, car un jeton ne sert qu'une fois. La CSP autorise les cadres `*.frcapi.com`. À vérifier en recette avec la vraie clé : le widget ne peut pas être exercé hors ligne.
-
-**S-2 - Second facteur.** Le niveau 2 attend une authentification multifacteur. Proposition : TOTP (application d'authentification) avec codes de secours, obligatoire pour les administrateurs, proposé aux formateurs et aux apprenants.
-
-**S-3 - Énumération à l'inscription.** Le 409 « adresse déjà utilisée » confirme l'existence d'un compte. Atténué par la limitation de débit et le CAPTCHA. Option conforme : répondre toujours « vérifiez votre boîte » et envoyer au titulaire existant un e-mail « vous avez déjà un compte ». Coût : un parcours d'inscription moins direct. À décider.
-
-**S-4 - Préfixe `__Host-`.** Renommer le cookie `__Host-lh_session` en production (sans `Domain`, `Path=/`, `Secure`) empêche un sous-domaine de l'écraser. Les sessions en cours seraient perdues une fois.
-
-**S-5 - Changement de mot de passe connecté.** Ajouter `POST /me/password` (ancien et nouveau mot de passe, révocation des autres sessions, e-mail de notification).
 
 **S-6 - HSTS `preload`.** À ajouter une fois le domaine de production stabilisé, en connaissance de cause : le retrait de la liste de préchargement prend des mois.
 

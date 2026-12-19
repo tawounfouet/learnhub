@@ -52,6 +52,11 @@ def test_vercel_variables_are_ignored_outside_preview(monkeypatch: pytest.Monkey
     assert Settings(environment="staging", tasks_mode="inline").effective_tasks_mode == "inline"
 
 
+def test_exposed_cookie_uses_host_prefix() -> None:
+    assert Settings(environment="production").effective_cookie_name == "__Host-lh_session"
+    assert Settings(environment="test").effective_cookie_name == "lh_session"
+
+
 @pytest.mark.parametrize("environment", ["staging", "production"])
 async def test_openapi_and_docs_hidden_when_production_like(
     environment: str, monkeypatch: pytest.MonkeyPatch

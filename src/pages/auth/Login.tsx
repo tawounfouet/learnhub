@@ -42,6 +42,10 @@ export default function Login() {
       const me = await unwrap(client.POST("/api/v1/auth/login", { body: values }));
       signedIn(me);
       const next = safeNext(params.get("next"));
+      if (me.mfaRequired || me.mfaEnrollmentRequired) {
+        navigate(`/mfa?next=${encodeURIComponent(next)}`, { replace: true });
+        return;
+      }
       // Back-office technique (servi par l'API, hors application) : chargement complet de la page.
       if (next.startsWith("/api/internal/")) window.location.assign(next);
       else navigate(next, { replace: true });
@@ -64,6 +68,12 @@ export default function Login() {
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {params.get("registered") === "1" && (
+          <p className="rounded-lg bg-accent p-3 text-sm text-foreground">
+            Si cette adresse peut être inscrite, un e-mail de confirmation vient d'être envoyé. Vous pouvez
+            maintenant vous connecter.
+          </p>
+        )}
         <FormError message={formError} />
         <AuthField
           id="email"

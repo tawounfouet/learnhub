@@ -7,6 +7,7 @@ l'action métier échoue.
 """
 
 import hashlib
+import ipaddress
 import math
 from datetime import UTC, datetime, timedelta
 
@@ -79,6 +80,22 @@ limiter = RateLimiter()
 
 
 def client_ip(request: Request) -> str:
-    # Le proxy inverse doit être le seul point d'entrée public de l'API.
-    # En cas d'absence d'IP, toutes les requêtes partagent le même quota prudent.
-    return request.client.host if request.client else "inconnu"
+    """IP du client, sans faire confiance à un en-tête fourni directement par Internet."""
+    peer = request.client.host if request.client else "inconnu"
+    try:
+        peer_ip = ipaddress.ip_address(peer)
+        trusted = [ipaddress.ip_network(cidr) for cidr in get_settings().trusted_proxy_cidrs]
+    except ValueError:
+        return peer
+    if not any(peer_ip in network for network in trusted):
+        return peer
+    forwarded = request.headers.get("x-forwarded-for", "")
+    candidates = [part.strip() for part in forwarded.split(",") if part.strip()]
+    for candidate in reversed(candidates):
+        try:
+            address = ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        if not any(address in network for network in trusted):
+            return str(address)
+    return peer

@@ -1,10 +1,14 @@
 """Mots de passe (Argon2id), jetons aléatoires et jetons CSRF."""
 
+import base64
 import hashlib
 import hmac
 import secrets
+import struct
+import time
 from functools import lru_cache
 from importlib import resources
+from urllib.parse import quote
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -78,6 +82,50 @@ def new_token() -> str:
 def token_hash(token: str) -> bytes:
     """Seule l'empreinte des jetons est stockée en base."""
     return hashlib.sha256(token.encode()).digest()
+
+
+def new_totp_secret() -> str:
+    return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+
+
+def totp_code(secret: str, *, at: int | None = None) -> str:
+    counter = (int(time.time()) if at is None else at) // 30
+    padded = secret + "=" * ((8 - len(secret) % 8) % 8)
+    key = base64.b32decode(padded, casefold=True)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    value = (struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF) % 1_000_000
+    return f"{value:06d}"
+
+
+def totp_matches(secret: str, candidate: str, *, at: int | None = None) -> bool:
+    if len(candidate) != 6 or not candidate.isdigit():
+        return False
+    moment = int(time.time()) if at is None else at
+    return any(hmac.compare_digest(totp_code(secret, at=moment + drift), candidate) for drift in (-30, 0, 30))
+
+
+def totp_uri(secret: str, email: str) -> str:
+    issuer = "LearnHub"
+    return (
+        f"otpauth://totp/{quote(issuer)}:{quote(email)}?secret={secret}"
+        f"&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
+    )
+
+
+def new_recovery_codes(count: int = 10) -> list[str]:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return [
+        "".join(secrets.choice(alphabet) for _ in range(5))
+        + "-"
+        + "".join(secrets.choice(alphabet) for _ in range(5))
+        for _ in range(count)
+    ]
+
+
+def recovery_code_hash(code: str) -> str:
+    normalized = code.replace("-", "").replace(" ", "").upper()
+    return hashlib.sha256(normalized.encode()).hexdigest()
 
 
 def csrf_token_for(session_token_hash: bytes) -> str:

@@ -8,6 +8,8 @@ acme_email: "{{ vault_acme_email }}"
 app_database_url: "{{ vault_database_url }}"
 app_secret_key: "{{ vault_secret_key }}"
 app_outbox_encryption_key: "{{ vault_outbox_encryption_key }}"
+app_mfa_encryption_key: "{{ vault_mfa_encryption_key }}"
+app_trusted_proxy_cidrs: ["127.0.0.0/8", "::1/128"]
 app_resend_api_key: "{{ vault_resend_api_key }}"
 app_mail_from: "{{ vault_mail_from }}"
 # CAPTCHA obligatoire : l'API refuse de démarrer sans ces clés (LFS-RM-001).

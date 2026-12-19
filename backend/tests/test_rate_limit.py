@@ -4,11 +4,13 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
 from app.core.errors import ApiError
-from app.core.rate_limit import RateLimiter, cleanup_expired_buckets
+from app.core.rate_limit import RateLimiter, cleanup_expired_buckets, client_ip
 from app.core.rate_limit_models import RateLimitBucket
 
 
@@ -64,3 +66,29 @@ async def test_cleanup_deletes_expired_not_active(db: AsyncSession) -> None:
     assert await cleanup_expired_buckets() == 1
     remaining = (await db.scalars(select(RateLimitBucket))).all()
     assert len(remaining) == 1
+
+
+def _request(peer: str, forwarded: str) -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/",
+            "headers": [(b"x-forwarded-for", forwarded.encode())],
+            "client": (peer, 443),
+        }
+    )
+
+
+def test_forwarded_ip_is_ignored_from_untrusted_peer(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.core.rate_limit.get_settings", lambda: Settings(trusted_proxy_cidrs=[]))
+    assert client_ip(_request("203.0.113.10", "198.51.100.7")) == "203.0.113.10"
+
+
+def test_forwarded_ip_uses_first_untrusted_hop(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.core.rate_limit.get_settings",
+        lambda: Settings(trusted_proxy_cidrs=["10.0.0.0/8", "192.0.2.0/24"]),
+    )
+    request = _request("10.0.0.4", "198.51.100.7, 192.0.2.8")
+    assert client_ip(request) == "198.51.100.7"

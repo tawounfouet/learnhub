@@ -47,6 +47,19 @@ class LoginIn(CamelModel):
     remember_me: bool = False
 
 
+class RegisterOut(CamelModel):
+    accepted: bool = True
+
+
+class MfaCodeIn(CamelModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=32)]
+
+
+class PasswordChangeIn(CamelModel):
+    current_password: Password
+    new_password: Password
+
+
 class TokenIn(CamelModel):
     token: Annotated[str, StringConstraints(min_length=10, max_length=100)]
 
@@ -117,11 +130,31 @@ class ProfileOut(CamelModel):
 
 class MeOut(ProfileOut):
     csrf_token: str
+    mfa_enabled: bool
+    mfa_required: bool
+    mfa_enrollment_required: bool
+
+
+class MfaEnrollmentOut(CamelModel):
+    secret: str
+    provisioning_uri: str
+
+
+class MfaConfirmationOut(CamelModel):
+    me: MeOut
+    recovery_codes: list[str]
+
+
+class MfaRecoveryCodesOut(CamelModel):
+    recovery_codes: list[str]
 
 
 class SessionOut(CamelModel):
+    id: uuid.UUID
     created_at: datetime
     last_seen_at: datetime
+    expires_at: datetime
+    remember: bool
     ip: str | None
     user_agent: str | None
     current: bool

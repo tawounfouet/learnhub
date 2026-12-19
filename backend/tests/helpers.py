@@ -7,9 +7,11 @@ from typing import Any
 import httpx
 
 from app.core.mail import MemoryMailer
+from app.core.security import totp_code
 
 # Généré à chaque session de tests : aucun mot de passe en clair dans le dépôt.
 PASSWORD = "Pw-" + secrets.token_urlsafe(16)
+_MFA_SECRETS: dict[str, str] = {}
 
 
 def register_body(**overrides: Any) -> dict[str, Any]:
@@ -26,15 +28,46 @@ def register_body(**overrides: Any) -> dict[str, Any]:
 
 async def register(client: httpx.AsyncClient, **overrides: Any) -> dict[str, Any]:
     response = await client.post("/api/v1/auth/register", json=register_body(**overrides))
-    assert response.status_code == 201, response.text
-    data: dict[str, Any] = response.json()
+    assert response.status_code == 202, response.text
+    login_response = await login(
+        client,
+        email=str(overrides.get("email", "marie.dupont@example.com")).lower(),
+        password=str(overrides.get("password", PASSWORD)),
+    )
+    assert login_response.status_code == 200, login_response.text
+    data: dict[str, Any] = login_response.json()
     return data
 
 
 async def login(
     client: httpx.AsyncClient, email: str = "marie.dupont@example.com", password: str = PASSWORD, **extra: Any
 ) -> httpx.Response:
-    return await client.post("/api/v1/auth/login", json={"email": email, "password": password, **extra})
+    normalized = email.lower()
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password, **extra})
+    if response.status_code != 200:
+        return response
+    me = response.json()
+    if me.get("mfaEnrollmentRequired"):
+        headers = csrf(me)
+        enrollment = await client.post("/api/v1/auth/mfa/enroll", headers=headers)
+        assert enrollment.status_code == 200, enrollment.text
+        secret = enrollment.json()["secret"]
+        _MFA_SECRETS[normalized] = secret
+        confirmed = await client.post(
+            "/api/v1/auth/mfa/enroll/confirm",
+            json={"code": totp_code(secret)},
+            headers=headers,
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        return await client.get("/api/v1/me")
+    if me.get("mfaRequired"):
+        secret = _MFA_SECRETS[normalized]
+        verified = await client.post(
+            "/api/v1/auth/mfa/verify", json={"code": totp_code(secret)}, headers=csrf(me)
+        )
+        assert verified.status_code == 200, verified.text
+        return verified
+    return response
 
 
 def last_token(mailer: MemoryMailer) -> str:

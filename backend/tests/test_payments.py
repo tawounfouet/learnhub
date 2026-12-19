@@ -441,6 +441,7 @@ async def test_payments_disabled_without_keys(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("LH_ENVIRONMENT", "preview")
     monkeypatch.setenv("LH_SECRET_KEY", "a-preview-secret-with-at-least-32-chars")
     monkeypatch.setenv("LH_OUTBOX_ENCRYPTION_KEY", "an-outbox-key-for-tests-with-32-chars")
+    monkeypatch.setenv("LH_MFA_ENCRYPTION_KEY", "a-mfa-key-for-tests-with-at-least-32-chars")
     get_settings.cache_clear()
     payments_module._gateway.cache_clear()
     try:

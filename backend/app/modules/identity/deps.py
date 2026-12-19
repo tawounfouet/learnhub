@@ -28,8 +28,8 @@ class Auth:
     session: UserSession
 
 
-async def get_auth(request: Request, db: DbSession) -> Auth:
-    token = request.cookies.get(get_settings().cookie_name)
+async def get_session_auth(request: Request, db: DbSession) -> Auth:
+    token = request.cookies.get(get_settings().effective_cookie_name)
     resolved = await resolve_session(db, token) if token else None
     if resolved is None:
         raise ApiError("unauthenticated", 401, "Connectez-vous pour continuer.")
@@ -43,14 +43,28 @@ async def get_auth(request: Request, db: DbSession) -> Auth:
     return Auth(user=user, session=session)
 
 
+PendingAuth = Annotated[Auth, Depends(get_session_auth)]
+
+
+async def get_auth(auth: PendingAuth) -> Auth:
+    if auth.user.role is UserRole.ADMIN and auth.session.mfa_verified_at is None:
+        code = "mfa_required" if auth.user.mfa_enabled_at is not None else "mfa_enrollment_required"
+        raise ApiError(code, 403, "Validez l'authentification multifacteur pour continuer.")
+    return auth
+
+
 CurrentAuth = Annotated[Auth, Depends(get_auth)]
 
 
 async def get_optional_auth(request: Request, db: DbSession) -> Auth | None:
     """Pour les routes publiques qui affichent plus de choses à un utilisateur connecté (lecture seule)."""
-    token = request.cookies.get(get_settings().cookie_name)
+    token = request.cookies.get(get_settings().effective_cookie_name)
     resolved = await resolve_session(db, token) if token else None
-    if resolved is None or resolved[1].status is not UserStatus.ACTIVE:
+    if (
+        resolved is None
+        or resolved[1].status is not UserStatus.ACTIVE
+        or (resolved[1].role is UserRole.ADMIN and resolved[0].mfa_verified_at is None)
+    ):
         return None
     return Auth(user=resolved[1], session=resolved[0])
 

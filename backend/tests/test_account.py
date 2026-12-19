@@ -60,7 +60,7 @@ async def test_cross_origin_writes_are_refused(client: httpx.AsyncClient) -> Non
 
     assert evil.status_code == 403
     assert evil.json()["code"] == "csrf_failed"
-    assert allowed.status_code == 201
+    assert allowed.status_code == 202
 
 
 async def test_update_profile(client: httpx.AsyncClient) -> None:
@@ -148,7 +148,7 @@ async def test_delete_account_anonymizes_and_frees_the_email(
 
     client.cookies.clear()
     assert (await login(client)).status_code == 401
-    assert (await client.post("/api/v1/auth/register", json=register_body())).status_code == 201
+    assert (await client.post("/api/v1/auth/register", json=register_body())).status_code == 202
 
 
 async def test_last_admin_cannot_delete_their_account(client: httpx.AsyncClient, db: AsyncSession) -> None:

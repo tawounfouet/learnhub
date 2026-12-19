@@ -180,6 +180,8 @@ tests/
 - En staging et production, définir `LH_OUTBOX_ENCRYPTION_KEY` (au moins 32 caractères)
   dans le coffre Ansible, distincte de `LH_SECRET_KEY`. **Ne jamais perdre cette clé** tant que
   des événements chiffrés restent en attente ; sa rotation nécessite une migration.
+- Définir aussi `LH_MFA_ENCRYPTION_KEY` (au moins 32 caractères, distincte) pour les secrets TOTP.
+  Une rotation exige de ré-enrôler les administrateurs ou de rechiffrer les secrets avant le basculement.
 - Outbox `at-least-once` : un crash après acceptation distante peut produire une deuxième
   tentative avec la même clé d'idempotence. Surveiller les lignes `pending` anciennes ou
   `failed`, le nombre de tentatives et l'état du processus worker.

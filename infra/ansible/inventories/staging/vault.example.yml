@@ -15,6 +15,9 @@ vault_secret_key: <au moins 32 caractères aléatoires>
 # python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 vault_outbox_encryption_key: <au moins 32 caractères aléatoires>
 
+# Clé distincte de chiffrement des secrets TOTP administrateur.
+vault_mfa_encryption_key: <au moins 32 caractères aléatoires>
+
 vault_resend_api_key: <clé API Resend>
 vault_mail_from: LearnHub <no-reply@example.com>
 

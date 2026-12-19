@@ -1,5 +1,6 @@
 """Routes d'authentification et de compte (12 endpoints, voir docs/API.md, section 1)."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -17,8 +18,8 @@ from app.core.tasks import TaskQueue, Tasks
 from app.modules.catalog.models import Course, Lesson
 from app.modules.community.models import Comment, CourseReview
 from app.modules.identity import service
-from app.modules.identity.deps import CurrentAuth
-from app.modules.identity.models import EmailTokenPurpose, UserSession, UserStatus
+from app.modules.identity.deps import CurrentAuth, PendingAuth
+from app.modules.identity.models import EmailTokenPurpose, UserRole, UserSession, UserStatus
 from app.modules.identity.schemas import (
     CaptchaConfigOut,
     DeleteMeIn,
@@ -32,11 +33,17 @@ from app.modules.identity.schemas import (
     ExportReviewOut,
     LoginIn,
     MeOut,
+    MfaCodeIn,
+    MfaConfirmationOut,
+    MfaEnrollmentOut,
+    MfaRecoveryCodesOut,
+    PasswordChangeIn,
     PasswordForgotIn,
     PasswordResetIn,
     PreferencesIn,
     ProfilePatch,
     RegisterIn,
+    RegisterOut,
     SessionOut,
     TokenIn,
 )
@@ -55,7 +62,7 @@ MailerDep = Annotated[Mailer, Depends(get_mailer)]
 def _set_session_cookie(response: Response, token: str, *, remember: bool) -> None:
     settings = get_settings()
     response.set_cookie(
-        settings.cookie_name,
+        settings.effective_cookie_name,
         token,
         max_age=settings.session_max_age if remember else None,  # sinon : cookie de session du navigateur
         httponly=True,
@@ -69,7 +76,7 @@ def _set_session_cookie(response: Response, token: str, *, remember: bool) -> No
 def _clear_session_cookie(response: Response) -> None:
     settings = get_settings()
     response.delete_cookie(
-        settings.cookie_name,
+        settings.effective_cookie_name,
         httponly=True,
         secure=settings.cookie_secure,
         samesite="lax",
@@ -99,15 +106,14 @@ async def captcha_config() -> CaptchaConfigOut:
     )
 
 
-@router.post("/auth/register", status_code=status.HTTP_201_CREATED, response_model=MeOut)
+@router.post("/auth/register", status_code=status.HTTP_202_ACCEPTED, response_model=RegisterOut)
 async def register(
     body: RegisterIn,
     request: Request,
-    response: Response,
     db: DbSession,
     tasks: Tasks,
     mailer: MailerDep,
-) -> MeOut:
+) -> RegisterOut:
     await limiter.hit(f"register:{client_ip(request)}", limit=5, window_s=3600)
     await verify_captcha(body.captcha_token)
     user = await service.register(
@@ -118,9 +124,9 @@ async def register(
         password=body.password,
         timezone=body.timezone,
     )
-    opened = await service.open_session(
-        db, user, remember=False, ip=client_ip(request), user_agent=request.headers.get("user-agent")
-    )
+    # Réponse strictement identique si l'adresse existe : aucune énumération de comptes.
+    if user is None:
+        return RegisterOut()
     token = await service.issue_email_token(db, user, EmailTokenPurpose.VERIFY)
     await _send_later(
         db,
@@ -138,8 +144,7 @@ async def register(
             link="/catalog",
         )
     )
-    _set_session_cookie(response, opened.token, remember=False)
-    return service.me_out(user, opened.session)
+    return RegisterOut()
 
 
 @router.post("/auth/login", response_model=MeOut)
@@ -169,9 +174,49 @@ async def login(body: LoginIn, request: Request, response: Response) -> MeOut:
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(auth: CurrentAuth, response: Response) -> None:
+async def logout(auth: PendingAuth, response: Response) -> None:
     auth.session.revoked_at = service.utcnow()
     _clear_session_cookie(response)
+
+
+def _require_pending_admin(auth: PendingAuth) -> None:
+    if auth.user.role is not UserRole.ADMIN or auth.session.mfa_verified_at is not None:
+        raise ApiError("conflict", 409, "Cette session ne requiert pas de validation MFA.")
+
+
+@router.post("/auth/mfa/enroll", response_model=MfaEnrollmentOut)
+async def enroll_mfa(auth: PendingAuth, db: DbSession, request: Request) -> MfaEnrollmentOut:
+    _require_pending_admin(auth)
+    await limiter.hit(f"mfa-enroll:{auth.session.id}:{client_ip(request)}", limit=5, window_s=600)
+    secret, uri = await service.begin_mfa_enrollment(db, auth.user)
+    return MfaEnrollmentOut(secret=secret, provisioning_uri=uri)
+
+
+@router.post("/auth/mfa/enroll/confirm", response_model=MfaConfirmationOut)
+async def confirm_mfa(
+    body: MfaCodeIn, auth: PendingAuth, db: DbSession, request: Request
+) -> MfaConfirmationOut:
+    _require_pending_admin(auth)
+    await limiter.hit(f"mfa-confirm:{auth.session.id}:{client_ip(request)}", limit=8, window_s=600)
+    codes = await service.confirm_mfa_enrollment(db, auth.user, auth.session, body.code)
+    return MfaConfirmationOut(me=service.me_out(auth.user, auth.session), recovery_codes=codes)
+
+
+@router.post("/auth/mfa/verify", response_model=MeOut)
+async def verify_mfa(body: MfaCodeIn, auth: PendingAuth, db: DbSession, request: Request) -> MeOut:
+    _require_pending_admin(auth)
+    await limiter.hit(f"mfa-verify:{auth.session.id}:{client_ip(request)}", limit=8, window_s=600)
+    await service.verify_mfa(db, auth.user, auth.session, body.code)
+    return service.me_out(auth.user, auth.session)
+
+
+@router.post("/auth/mfa/recovery-codes", response_model=MfaRecoveryCodesOut)
+async def rotate_mfa_recovery_codes(
+    body: MfaCodeIn, auth: CurrentAuth, db: DbSession, request: Request
+) -> MfaRecoveryCodesOut:
+    await limiter.hit(f"mfa-recovery:{auth.user.id}:{client_ip(request)}", limit=5, window_s=900)
+    codes = await service.rotate_recovery_codes(db, auth.user, body.code)
+    return MfaRecoveryCodesOut(recovery_codes=codes)
 
 
 @router.post("/auth/verify-email", status_code=status.HTTP_204_NO_CONTENT)
@@ -230,8 +275,63 @@ async def reset_password(
 
 
 @router.get("/me", response_model=MeOut)
-async def get_me(auth: CurrentAuth) -> MeOut:
+async def get_me(auth: PendingAuth) -> MeOut:
     return service.me_out(auth.user, auth.session)
+
+
+def _session_out(session: UserSession, current_id: uuid.UUID) -> SessionOut:
+    return SessionOut(
+        id=session.id,
+        created_at=session.created_at,
+        last_seen_at=session.last_seen_at,
+        expires_at=session.expires_at,
+        remember=session.remember,
+        ip=str(session.ip) if session.ip else None,
+        user_agent=session.user_agent,
+        current=session.id == current_id,
+    )
+
+
+@router.get("/me/sessions", response_model=list[SessionOut])
+async def list_sessions(auth: CurrentAuth, db: DbSession) -> list[SessionOut]:
+    return [_session_out(item, auth.session.id) for item in await service.active_sessions(db, auth.user.id)]
+
+
+@router.delete("/me/sessions", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_other_sessions(auth: CurrentAuth, db: DbSession) -> None:
+    await service.revoke_user_sessions(db, auth.user.id, except_id=auth.session.id)
+
+
+@router.delete("/me/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_session(session_id: uuid.UUID, auth: CurrentAuth, db: DbSession, response: Response) -> None:
+    target = await db.scalar(
+        select(UserSession).where(UserSession.id == session_id, UserSession.user_id == auth.user.id)
+    )
+    if target is None or target.revoked_at is not None:
+        raise ApiError("not_found", 404, "Session introuvable.")
+    target.revoked_at = service.utcnow()
+    if target.id == auth.session.id:
+        _clear_session_cookie(response)
+
+
+@router.put("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    body: PasswordChangeIn,
+    auth: CurrentAuth,
+    db: DbSession,
+    request: Request,
+    tasks: Tasks,
+    mailer: MailerDep,
+) -> None:
+    await limiter.hit(f"change-password:{auth.user.id}:{client_ip(request)}", limit=5, window_s=900)
+    await service.change_password(db, auth.user, auth.session, body.current_password, body.new_password)
+    await _send_later(
+        db,
+        tasks,
+        mailer,
+        service.password_changed_mail(auth.user, other_sessions_only=True),
+        ttl_seconds=48 * 3600,
+    )
 
 
 @router.patch("/me", response_model=MeOut)
@@ -278,8 +378,11 @@ async def export_me(auth: CurrentAuth, db: DbSession) -> ExportOut:
         profile=service.profile_out(auth.user),
         sessions=[
             SessionOut(
+                id=s.id,
                 created_at=s.created_at,
                 last_seen_at=s.last_seen_at,
+                expires_at=s.expires_at,
+                remember=s.remember,
                 ip=str(s.ip) if s.ip else None,
                 user_agent=s.user_agent,
                 current=s.id == auth.session.id,

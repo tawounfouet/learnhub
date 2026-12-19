@@ -7,7 +7,6 @@ import { z } from "zod";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { client, unwrap } from "@/data/http/client";
-import { useLiveAuth } from "@/session/LiveSession";
 import { AuthField, AuthLayout, FormError, PASSWORD_HINT } from "./AuthLayout";
 import { CaptchaWidget, type CaptchaWidgetHandle } from "./CaptchaWidget";
 import { applyApiError } from "./forms";
@@ -29,7 +28,6 @@ function browserTimezone(): string {
 }
 
 export default function Register() {
-  const { signedIn } = useLiveAuth();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
   // Contrôle anti-robot : exigé par l'API en recette et en production (clé de site fournie par l'API).
@@ -59,13 +57,12 @@ export default function Register() {
       return;
     }
     try {
-      const me = await unwrap(
+      await unwrap(
         client.POST("/api/v1/auth/register", {
           body: { ...values, timezone: browserTimezone(), captchaToken },
         }),
       );
-      signedIn(me);
-      navigate("/catalog", { replace: true });
+      navigate("/login?registered=1", { replace: true });
     } catch (error) {
       // Le jeton a été consommé par la vérification : il faut refaire le contrôle.
       captchaRef.current?.reset();

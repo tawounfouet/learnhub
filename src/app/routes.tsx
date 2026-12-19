@@ -39,6 +39,7 @@ const Register = lazy(() => import("@/pages/auth/Register"));
 const ForgotPassword = lazy(() => import("@/pages/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/auth/ResetPassword"));
 const VerifyEmail = lazy(() => import("@/pages/auth/VerifyEmail"));
+const Mfa = lazy(() => import("@/pages/auth/Mfa"));
 const VerifyCertificate = lazy(() => import("@/pages/VerifyCertificate"));
 
 const guard = (role: Role | Role[], page: ReactNode) => <RequireRole role={role}>{page}</RequireRole>;
@@ -95,6 +96,7 @@ const authRoutes: RouteObject[] = isLiveApi
       { path: "/forgot-password", element: guest(<ForgotPassword />) },
       { path: "/reset-password", element: standalone(<ResetPassword />) },
       { path: "/verify-email", element: standalone(<VerifyEmail />) },
+      { path: "/mfa", element: standalone(<Mfa />) },
     ]
   : [];
 

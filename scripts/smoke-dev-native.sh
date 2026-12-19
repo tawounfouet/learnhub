@@ -44,7 +44,7 @@ else
     -H "Origin: $FRONT" -H 'Content-Type: application/json' \
     -d "{\"firstName\":\"Test\",\"lastName\":\"Natif\",\"email\":\"$email\",\"password\":\"$password\"}" \
     "$FRONT/api/v1/auth/register")"
-  [[ "$status" == "201" ]] || fail "inscription : code $status au lieu de 201"
+  [[ "$status" == "202" ]] || fail "inscription : code $status au lieu de 202"
   ok "Inscription"
 
   for _ in $(seq 1 60); do

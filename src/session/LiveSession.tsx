@@ -125,6 +125,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     [me],
   );
   if (me === undefined) return <FullPageSpinner />;
+  if (me?.mfaRequired || me?.mfaEnrollmentRequired) {
+    const next = location.pathname + location.search;
+    return <Navigate to={`/mfa?next=${encodeURIComponent(next)}`} replace />;
+  }
   if (!session) {
     if (signedOut) return <Navigate to="/login" replace />;
     const next = location.pathname + location.search;
@@ -157,6 +161,8 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   const { me } = useLiveAuth();
   const [params] = useSearchParams();
   if (me === undefined) return <FullPageSpinner />;
+  if (me?.mfaRequired || me?.mfaEnrollmentRequired)
+    return <Navigate to={`/mfa?next=${encodeURIComponent(safeNext(params.get("next")))}`} replace />;
   if (me) return <Navigate to={safeNext(params.get("next"))} replace />;
   return <>{children}</>;
 }

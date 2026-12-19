@@ -29,7 +29,8 @@
 
 ### Authentification
 
-- Session par cookie `lh_session` (`HttpOnly`, `Secure`, `SameSite=Lax`), posé par `POST /auth/login`.
+- Session par cookie `lh_session` en local et `__Host-lh_session` en environnement exposé (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, sans `Domain`), posé par `POST /auth/login`.
+- Un administrateur doit valider un TOTP ou un code de secours avant que son rôle soit accepté côté serveur. La session en attente expire après 10 minutes.
 - Toute requête qui modifie des données (`POST`, `PUT`, `PATCH`, `DELETE`) envoie l'en-tête **`X-CSRF-Token`**, dont la valeur est renvoyée par `GET /me` et par `POST /auth/login`. L'en-tête `Origin` est aussi vérifié.
 - Exceptions : les webhooks (`/webhooks/*`), authentifiés par signature.
 
@@ -215,9 +216,13 @@ interface Page<T> { items: T[]; nextCursor: string | null }
 | Méthode et chemin | Accès | Remplace | Succès |
 | --- | --- | --- | --- |
 | `GET /auth/captcha` | public | - | 200 |
-| `POST /auth/register` | public | - | 201 |
+| `POST /auth/register` | public | - | 202 |
 | `POST /auth/login` | public | `DemoSession` | 200 |
 | `POST /auth/logout` | connecté | `clearDemoRole` | 204 |
+| `POST /auth/mfa/enroll` | admin en attente | - | 200 |
+| `POST /auth/mfa/enroll/confirm` | admin en attente | - | 200 |
+| `POST /auth/mfa/verify` | admin en attente | - | 200 |
+| `POST /auth/mfa/recovery-codes` | admin MFA | - | 200 |
 | `POST /auth/verify-email` | public | - | 204 |
 | `POST /auth/verify-email/resend` | connecté | - | 202 |
 | `POST /auth/password/forgot` | public | - | 202 |
@@ -225,6 +230,10 @@ interface Page<T> { items: T[]; nextCursor: string | null }
 | `GET /me` | connecté | `getUser` | 200 |
 | `PATCH /me` | connecté | `updateProfile` | 200 |
 | `PUT /me/preferences` | connecté | `updatePreferences` | 200 |
+| `PUT /me/password` | connecté | - | 204 |
+| `GET /me/sessions` | connecté | - | 200 |
+| `DELETE /me/sessions` | connecté | - | 204 |
+| `DELETE /me/sessions/{id}` | connecté | - | 204 |
 | `GET /me/export` | connecté | - | 200 |
 | `DELETE /me` | connecté | - | 204 |
 
@@ -239,16 +248,16 @@ Réglages publics du widget Friendly Captcha de l'inscription. Un même build du
 
 ### `POST /auth/register`
 
-Crée un compte `learner`, ouvre une session et envoie l'e-mail de vérification.
+Accepte une demande de compte `learner`. La réponse reste identique si l'adresse existe déjà afin de ne pas révéler les comptes. Un nouveau compte reçoit l'e-mail de vérification, puis se connecte séparément.
 
 ```ts
 // Requête
 { firstName: string; lastName: string; email: string; password: string;  // 12 caractères au moins
   timezone: string; captchaToken: string | null }  // jeton du widget, exigé quand GET /auth/captcha donne une clé
-// Réponse 201 : Me (cookie de session posé)
+// Réponse 202, sans cookie : { accepted: true }
 ```
 
-Erreurs : `validation_error` (mot de passe trop court ou trop courant, fuseau inconnu, CAPTCHA refusé), `conflict` (e-mail déjà utilisé), `rate_limited`.
+Erreurs : `validation_error` (mot de passe trop court ou trop courant, fuseau inconnu, CAPTCHA refusé), `rate_limited`.
 
 ### `POST /auth/login`
 
@@ -259,6 +268,15 @@ Erreurs : `validation_error` (mot de passe trop court ou trop courant, fuseau in
 ```
 
 Erreurs : `invalid_credentials`, `account_suspended`, `rate_limited`.
+
+Pour un administrateur, la réponse `Me` indique `mfaEnrollmentRequired` ou `mfaRequired`. Tant que l'un de ces champs vaut `true`, seules les routes MFA, `GET /me` et la déconnexion acceptent la session.
+
+### MFA administrateur
+
+- `POST /auth/mfa/enroll` crée un secret TOTP chiffré et renvoie le secret ainsi que l'URI `otpauth`.
+- `POST /auth/mfa/enroll/confirm` vérifie le premier code, active le MFA et renvoie 10 codes de secours une seule fois.
+- `POST /auth/mfa/verify` accepte un TOTP ou un code de secours. Un code de secours consommé ne peut plus être rejoué.
+- `POST /auth/mfa/recovery-codes` exige un TOTP et remplace tous les codes de secours précédents.
 
 ### `POST /auth/logout`
 
@@ -313,6 +331,12 @@ Réponse 200 : `Me`. Sert aussi à récupérer le `csrfToken` au chargement de l
 { courseUpdates: boolean; learningReminders: boolean; promotions: boolean; newsletter: boolean }
 // Réponse 200 : Me
 ```
+
+### Mot de passe et sessions
+
+`PUT /me/password` vérifie le mot de passe actuel, applique la politique complète au nouveau mot de passe, conserve la session courante et révoque toutes les autres.
+
+`GET /me/sessions` ne retourne que les sessions encore actives. `DELETE /me/sessions` révoque toutes les autres sessions. `DELETE /me/sessions/{id}` peut aussi cibler la session courante, auquel cas le cookie est effacé et l'utilisateur est déconnecté.
 
 ### `GET /me/export`
 
