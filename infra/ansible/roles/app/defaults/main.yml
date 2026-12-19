@@ -61,6 +61,8 @@ app_seed_password: ""
 app_database_url: ""
 app_secret_key: ""
 app_outbox_encryption_key: ""
+app_mfa_encryption_key: ""
+app_trusted_proxy_cidrs: []
 app_mail_provider: resend
 app_mail_from: "LearnHub <no-reply@{{ app_domain }}>"
 app_mail_reply_to: ""

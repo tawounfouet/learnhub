@@ -23,6 +23,7 @@ def captcha_configured(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         "LH_OUTBOX_ENCRYPTION_KEY",
         "outbox-test-encryption-key-at-least-32-characters",
     )
+    monkeypatch.setenv("LH_MFA_ENCRYPTION_KEY", "mfa-test-encryption-key-at-least-32-characters")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -82,6 +83,7 @@ async def test_preview_runs_without_captcha(monkeypatch: pytest.MonkeyPatch) -> 
         with pytest.raises(RuntimeError, match="LH_OUTBOX_ENCRYPTION_KEY"):
             get_settings()
         monkeypatch.setenv("LH_OUTBOX_ENCRYPTION_KEY", "an-outbox-key-for-tests-with-32-chars")
+        monkeypatch.setenv("LH_MFA_ENCRYPTION_KEY", "a-mfa-key-for-tests-with-at-least-32-chars")
         get_settings.cache_clear()
         assert not get_settings().captcha_required
         await verify_captcha(None)

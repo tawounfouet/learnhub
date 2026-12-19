@@ -19,49 +19,37 @@ from tests.helpers import PASSWORD, csrf, last_token, login, register, register_
 # ---------- Inscription ----------
 
 
-async def test_register_creates_learner_session_and_sends_verification(
+async def test_register_accepts_without_session_and_sends_verification(
     client: httpx.AsyncClient, mailer: MemoryMailer
 ) -> None:
     response = await client.post(
         "/api/v1/auth/register", json=register_body(email="Marie.Dupont@Example.com")
     )
 
-    assert response.status_code == 201
-    me = response.json()
-    assert me["email"] == "marie.dupont@example.com"
-    assert me["role"] == "learner"
-    assert me["emailVerified"] is False
-    assert me["preferences"] == {
-        "courseUpdates": True,
-        "learningReminders": True,
-        "promotions": False,
-        "newsletter": False,
-    }
-    assert len(me["csrfToken"]) == 64
-
-    cookie = response.headers["set-cookie"]
-    assert "lh_session=" in cookie
-    assert "HttpOnly" in cookie
-    assert "Secure" in cookie
-    assert "samesite=lax" in cookie.lower()
-    assert "Max-Age" not in cookie  # cookie de session du navigateur
+    assert response.status_code == 202
+    assert response.json() == {"accepted": True}
+    assert "set-cookie" not in response.headers
 
     assert len(mailer.outbox) == 1
     assert mailer.outbox[0].to == "marie.dupont@example.com"
     assert "/verify-email?token=" in mailer.outbox[0].text
 
-    assert (await client.get("/api/v1/me")).json()["id"] == me["id"]
+    assert (await client.get("/api/v1/me")).status_code == 401
+    logged = await login(client, email="marie.dupont@example.com")
+    assert logged.status_code == 200
+    assert logged.json()["role"] == "learner"
 
 
-async def test_register_rejects_duplicate_email_case_insensitively(client: httpx.AsyncClient) -> None:
+async def test_register_does_not_reveal_duplicate_email(client: httpx.AsyncClient) -> None:
     await register(client)
+    client.cookies.clear()
     response = await client.post(
         "/api/v1/auth/register", json=register_body(email="MARIE.DUPONT@example.com")
     )
 
-    assert response.status_code == 409
-    assert response.headers["content-type"] == "application/problem+json"
-    assert response.json()["code"] == "conflict"
+    assert response.status_code == 202
+    assert response.json() == {"accepted": True}
+    assert "set-cookie" not in response.headers
 
 
 async def test_register_rejects_weak_passwords(client: httpx.AsyncClient) -> None:

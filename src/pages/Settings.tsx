@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Bell, Database, Globe, Palette, ShieldAlert, User } from "lucide-react";
+import { Bell, Database, Globe, Palette, ShieldAlert, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -18,9 +18,11 @@ import { isLiveApi } from "@/lib/runtime";
 import { useCurrentUser, useUpdatePreferences } from "@/hooks/queries";
 import type { NotificationPreferences, User as UserT } from "@/domain/types";
 import { errorMessage } from "@/lib/errors";
+import { SecuritySettings } from "@/components/settings/SecuritySettings";
 
 const SECTIONS = [
   { id: "compte", label: "Compte", icon: User },
+  ...(isLiveApi ? [{ id: "securite", label: "Sécurité", icon: ShieldCheck }] : []),
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "apparence", label: "Apparence", icon: Palette },
   { id: "langue", label: "Langue et région", icon: Globe },
@@ -201,6 +203,12 @@ export default function Settings() {
             <Link to="/profile">Modifier mon profil</Link>
           </Button>
         </Section>
+
+        {isLiveApi && (
+          <Section id="securite" title="Sécurité" icon={ShieldCheck}>
+            <SecuritySettings />
+          </Section>
+        )}
 
         <Section id="notifications" title="Notifications" icon={Bell}>
           <QueryState query={user}>{(u) => <NotificationSettings user={u} />}</QueryState>

@@ -58,10 +58,18 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     cookie_domain: str | None = None
 
+    @property
+    def effective_cookie_name(self) -> str:
+        return "__Host-lh_session" if self.is_production_like else self.cookie_name
+
     # Sessions (secondes)
     session_idle_timeout: int = 12 * 3600
     session_remember_idle_timeout: int = 30 * 24 * 3600
     session_max_age: int = 30 * 24 * 3600
+    mfa_pending_session_ttl: int = 10 * 60
+
+    # Les en-têtes X-Forwarded-For ne sont acceptés que depuis ces réseaux de proxy.
+    trusted_proxy_cidrs: list[str] = Field(default_factory=list)
 
     # Jetons envoyés par e-mail (secondes)
     verify_token_ttl: int = 48 * 3600
@@ -76,6 +84,7 @@ class Settings(BaseSettings):
 
     # Clé séparée pour chiffrer les emails en outbox (pgcrypto) : obligatoire hors développement.
     outbox_encryption_key: SecretStr | None = None
+    mfa_encryption_key: SecretStr | None = None
 
     # E-mails : Mailpit (SMTP) en local, Resend en recette et en production.
     mail_provider: Literal["smtp", "resend"] = "smtp"
@@ -215,6 +224,12 @@ def get_settings() -> Settings:
         settings.outbox_encryption_key is None or len(settings.outbox_encryption_key.get_secret_value()) < 32
     ):
         raise RuntimeError("LH_OUTBOX_ENCRYPTION_KEY doit contenir au moins 32 caractères.")
+    if settings.is_production_like and (
+        settings.mfa_encryption_key is None or len(settings.mfa_encryption_key.get_secret_value()) < 32
+    ):
+        raise RuntimeError("LH_MFA_ENCRYPTION_KEY doit contenir au moins 32 caractères.")
+    if settings.is_production_like and (not settings.cookie_secure or settings.cookie_domain is not None):
+        raise RuntimeError("Le cookie __Host- exige Secure et interdit Domain.")
     if settings.environment in ("staging", "production") and not settings.storage_enabled:
         raise RuntimeError(
             "LH_S3_ENDPOINT, LH_S3_ACCESS_KEY et LH_S3_SECRET_KEY sont obligatoires "

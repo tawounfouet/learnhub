@@ -67,6 +67,10 @@ class User(Base):
     )
     failed_logins: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     locked_until: Mapped[datetime | None]
+    mfa_secret_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    mfa_pending_secret_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    mfa_enabled_at: Mapped[datetime | None]
+    mfa_recovery_hashes: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     joined_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_active_at: Mapped[datetime] = mapped_column(server_default=func.now())
     anonymized_at: Mapped[datetime | None]
@@ -85,6 +89,7 @@ class UserSession(Base):
     last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
+    mfa_verified_at: Mapped[datetime | None]
     ip: Mapped[str | None] = mapped_column(INET)
     user_agent: Mapped[str | None] = mapped_column(Text)
 

@@ -127,6 +127,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/mfa/enroll": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Enroll Mfa */
+    post: operations["enroll_mfa_api_v1_auth_mfa_enroll_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/mfa/enroll/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm Mfa */
+    post: operations["confirm_mfa_api_v1_auth_mfa_enroll_confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/mfa/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify Mfa */
+    post: operations["verify_mfa_api_v1_auth_mfa_verify_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/mfa/recovery-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rotate Mfa Recovery Codes */
+    post: operations["rotate_mfa_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/verify-email": {
     parameters: {
       query?: never;
@@ -212,6 +280,58 @@ export interface paths {
     head?: never;
     /** Update Me */
     patch: operations["update_me_api_v1_me_patch"];
+    trace?: never;
+  };
+  "/api/v1/me/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Sessions */
+    get: operations["list_sessions_api_v1_me_sessions_get"];
+    put?: never;
+    post?: never;
+    /** Revoke Other Sessions */
+    delete: operations["revoke_other_sessions_api_v1_me_sessions_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/sessions/{session_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke Session */
+    delete: operations["revoke_session_api_v1_me_sessions__session_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change Password */
+    put: operations["change_password_api_v1_me_password_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/me/preferences": {
@@ -2456,11 +2576,40 @@ export interface components {
       joinedAt: string;
       /** Csrftoken */
       csrfToken: string;
+      /** Mfaenabled */
+      mfaEnabled: boolean;
+      /** Mfarequired */
+      mfaRequired: boolean;
+      /** Mfaenrollmentrequired */
+      mfaEnrollmentRequired: boolean;
     };
     /** MessageIn */
     MessageIn: {
       /** Body */
       body: string;
+    };
+    /** MfaCodeIn */
+    MfaCodeIn: {
+      /** Code */
+      code: string;
+    };
+    /** MfaConfirmationOut */
+    MfaConfirmationOut: {
+      me: components["schemas"]["MeOut"];
+      /** Recoverycodes */
+      recoveryCodes: string[];
+    };
+    /** MfaEnrollmentOut */
+    MfaEnrollmentOut: {
+      /** Secret */
+      secret: string;
+      /** Provisioninguri */
+      provisioningUri: string;
+    };
+    /** MfaRecoveryCodesOut */
+    MfaRecoveryCodesOut: {
+      /** Recoverycodes */
+      recoveryCodes: string[];
     };
     /** ModerationCourseOut */
     ModerationCourseOut: {
@@ -2607,6 +2756,13 @@ export interface components {
       partNumber: number;
       /** Etag */
       etag: string;
+    };
+    /** PasswordChangeIn */
+    PasswordChangeIn: {
+      /** Currentpassword */
+      currentPassword: string;
+      /** Newpassword */
+      newPassword: string;
     };
     /** PasswordForgotIn */
     PasswordForgotIn: {
@@ -2897,6 +3053,14 @@ export interface components {
       /** Captchatoken */
       captchaToken?: string | null;
     };
+    /** RegisterOut */
+    RegisterOut: {
+      /**
+       * Accepted
+       * @default true
+       */
+      accepted?: boolean;
+    };
     /** ReportCourseOut */
     ReportCourseOut: {
       /**
@@ -3101,6 +3265,11 @@ export interface components {
     /** SessionOut */
     SessionOut: {
       /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
        * Createdat
        * Format: date-time
        */
@@ -3110,6 +3279,13 @@ export interface components {
        * Format: date-time
        */
       lastSeenAt: string;
+      /**
+       * Expiresat
+       * Format: date-time
+       */
+      expiresAt: string;
+      /** Remember */
+      remember: boolean;
       /** Ip */
       ip: string | null;
       /** Useragent */
@@ -3616,12 +3792,12 @@ export interface operations {
     };
     responses: {
       /** @description Successful Response */
-      201: {
+      202: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["MeOut"];
+          "application/json": components["schemas"]["RegisterOut"];
         };
       };
       /** @description Validation Error */
@@ -3683,6 +3859,125 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  enroll_mfa_api_v1_auth_mfa_enroll_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MfaEnrollmentOut"];
+        };
+      };
+    };
+  };
+  confirm_mfa_api_v1_auth_mfa_enroll_confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MfaCodeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MfaConfirmationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  verify_mfa_api_v1_auth_mfa_verify_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MfaCodeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rotate_mfa_recovery_codes_api_v1_auth_mfa_recovery_codes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MfaCodeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MfaRecoveryCodesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };
@@ -3873,6 +4168,104 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["MeOut"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_sessions_api_v1_me_sessions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionOut"][];
+        };
+      };
+    };
+  };
+  revoke_other_sessions_api_v1_me_sessions_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  revoke_session_api_v1_me_sessions__session_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_password_api_v1_me_password_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordChangeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

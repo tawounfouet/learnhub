@@ -44,6 +44,11 @@ resource "random_password" "outbox_encryption_key" {
   special = false
 }
 
+resource "random_password" "mfa_encryption_key" {
+  length  = 64
+  special = false
+}
+
 locals {
   # Réglages communs à tous les aperçus. LH_DATABASE_URL est propre à chaque déploiement
   # (branche Neon de la PR) : le workflow la passe à « vercel deploy ».
@@ -80,6 +85,14 @@ resource "vercel_project_environment_variable" "outbox_encryption_key" {
   project_id = vercel_project.preview.id
   key        = "LH_OUTBOX_ENCRYPTION_KEY"
   value      = random_password.outbox_encryption_key.result
+  target     = ["preview"]
+  sensitive  = true
+}
+
+resource "vercel_project_environment_variable" "mfa_encryption_key" {
+  project_id = vercel_project.preview.id
+  key        = "LH_MFA_ENCRYPTION_KEY"
+  value      = random_password.mfa_encryption_key.result
   target     = ["preview"]
   sensitive  = true
 }
