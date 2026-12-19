@@ -50,7 +50,8 @@ progression, tableaux de bord, paiement et studio y sont disponibles. En mode r�
 disponible » ne doit plus apparaître ; la suite `npm run test:e2e:live` le vérifie.
 
 Après une modification de l'API, `npm run api:generate` régénère son contrat (`src/api/openapi.json`)
-et les types TypeScript du client (`src/api/schema.d.ts`). La CI vérifie qu'ils sont à jour.
+et les types TypeScript du client (`src/api/schema.d.ts`). La CI exécute cette commande canonique et
+refuse toute dérive de l'un ou l'autre fichier généré.
 
 Ajouter `?simulateErrors=1` à l'URL (ou activer l'option dans **Paramètres → Données de démonstration**) fait échouer une requête sur deux, pour vérifier les écrans d'erreur.
 
@@ -121,7 +122,7 @@ Trois cibles distinctes :
 | Aperçus de pull request | Front branché sur une branche Neon dédiée, API servie par une fonction Python Vercel | `.github/workflows/preview.yml:3-11`, `vercel.preview.json:1-15`, `api/index.py:12-16` ; PR de forks exclues |
 | Recette et production | VM avec Caddy, API systemd, PostgreSQL, worker, R2, Resend et Stripe | `.github/workflows/deploy.yml:156-224` ; recette après variable `STAGING_PROVISIONED=true`, production par tag `v*` avec approbation |
 
-La release exige `VITE_API=http` (`scripts/check-release-build.mjs:2-4`) : un build mock ne peut pas être déployé en recette ou en production. Après une modification de l'API, lancer `npm run api:generate` ; la CI refuse toute dérive du contrat.
+La release exige `VITE_API=http` (`scripts/check-release-build.mjs:2-4`) : un build mock ne peut pas être déployé en recette ou en production. Une recette non provisionnée fait échouer le workflow au lieu de produire un faux succès. Après déploiement, le workflow contrôle la santé, le SHA du front dans `version.json`, le SHA de l'API dans `/api/v1/telemetry` et publie le digest de l'image. Après une modification de l'API, lancer `npm run api:generate` ; la CI refuse toute dérive du contrat ou des types générés.
 
 Le projet reste compatible avec Lovable : le plugin `lovable-tagger` n'est actif qu'en développement et `VITE_ROUTER=memory` réserve le routage en mémoire au build « artifact ».
 
