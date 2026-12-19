@@ -19,7 +19,14 @@ export default defineConfig({
         "src/**/*.test.*",
         "src/domain/types.ts",
       ],
-      thresholds: { lines: 80, functions: 80, statements: 80, branches: 70 },
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        statements: 80,
+        branches: 70,
+        // R009 : le client HTTP réel ne peut plus disparaître derrière la couverture agrégée.
+        "src/data/http/index.ts": { lines: 70, branches: 65 },
+      },
     },
   },
   resolve: {

@@ -31,7 +31,7 @@ export class ApiProblemError extends Error {
 
 let csrfToken: string | null = null;
 
-/** Mémorise le jeton CSRF renvoyé par /me, /auth/login et /auth/register. */
+/** Mémorise le jeton CSRF renvoyé par /me et /auth/login. */
 export function setCsrfToken(token: string | null) {
   csrfToken = token;
 }
@@ -76,12 +76,36 @@ const sessionWatcher: Middleware = {
   },
 };
 
+const API_TIMEOUT_MS = 15_000;
+
+/**
+ * Donne une borne à chaque appel réel, tout en propageant une éventuelle annulation initiée par
+ * l'appelant. Le motif TimeoutError permet à `unwrap` de distinguer un serveur lent d'une panne
+ * réseau générique.
+ */
+async function fetchWithTimeout(request: Request): Promise<Response> {
+  const controller = new AbortController();
+  const abortFromRequest = () => controller.abort(request.signal.reason);
+  if (request.signal.aborted) abortFromRequest();
+  else request.signal.addEventListener("abort", abortFromRequest, { once: true });
+  const timeout = globalThis.setTimeout(
+    () => controller.abort(new DOMException("API request timed out", "TimeoutError")),
+    API_TIMEOUT_MS,
+  );
+  try {
+    return await globalThis.fetch(new Request(request, { signal: controller.signal }));
+  } finally {
+    globalThis.clearTimeout(timeout);
+    request.signal.removeEventListener("abort", abortFromRequest);
+  }
+}
+
 export const client = createClient<paths>({
   // Même origine que le front par défaut (proxy /api de Vite, ou reverse proxy en production).
   baseUrl: import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? "",
   credentials: "include",
   // Résolu à chaque appel : les tests peuvent remplacer `fetch`.
-  fetch: (request) => globalThis.fetch(request),
+  fetch: fetchWithTimeout,
 });
 client.use(csrf, sessionWatcher);
 
@@ -109,7 +133,14 @@ export async function unwrap<T>(
   let result: { data?: T; error?: unknown; response: Response };
   try {
     result = await call;
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new ApiProblemError({
+        code: "timeout",
+        status: 0,
+        detail: "Le serveur met trop de temps à répondre. Réessayez dans quelques instants.",
+      });
+    }
     throw new ApiProblemError({
       code: "network_error",
       status: 0,
@@ -117,5 +148,12 @@ export async function unwrap<T>(
     });
   }
   if (result.error !== undefined || !result.response.ok) throw toError(result.error, result.response);
+  if (result.data === undefined && result.response.status !== 204) {
+    throw new ApiProblemError({
+      code: "unexpected_response",
+      status: result.response.status,
+      detail: "La réponse du serveur ne respecte pas le contrat attendu.",
+    });
+  }
   return result.data as T;
 }

@@ -3,7 +3,7 @@ import { NotFoundError } from "@/data/api";
 import { UnauthenticatedError } from "@/lib/errors";
 import { safeNext } from "@/session/LiveSession";
 import { ApiProblemError, client, onUnauthenticated, setCsrfToken, unwrap } from "./client";
-import { fetchMe, httpApi, LIVE_FUNCTIONS } from "./index";
+import { fetchCatalogPage, fetchMe, httpApi, LIVE_FUNCTIONS } from "./index";
 import { dataUrlToBlob, uploadFile, uploadVideo } from "./uploads";
 
 // Réponses de l'API simulées : on vérifie la conversion vers les types du domaine et le protocole
@@ -49,8 +49,8 @@ const course = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-const card = (id: string) => ({
-  course: course(id),
+const card = (id: string, courseExtra: Record<string, unknown> = {}) => ({
+  course: course(id, courseExtra),
   instructor: { id: "u1", firstName: "Jean", lastName: "Martin", role: "instructor", bio: "" },
   lessonCount: 3,
   durationMin: 45,
@@ -118,10 +118,48 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 describe("catalogue", () => {
+  it("transmet les filtres et normalise les valeurs nulles de la page", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        items: [card("gratuit", { priceCents: null, publishedAt: null, scheduledAt: null, trashedAt: null })],
+        nextCursor: null,
+      }),
+    );
+
+    const page = await fetchCatalogPage({
+      q: "python",
+      category: "Data",
+      level: "beginner",
+      free: true,
+      sort: "rating",
+      cursor: "départ",
+    });
+
+    expect(page.nextCursor).toBeUndefined();
+    expect(page.items[0].course).toMatchObject({
+      priceEur: null,
+      rating: 0,
+      publishedAt: undefined,
+      scheduledAt: undefined,
+      trashedAt: undefined,
+    });
+    const query = new URL(fetchMock.mock.calls[0][0].url).searchParams;
+    expect(Object.fromEntries(query)).toMatchObject({
+      limit: "20",
+      cursor: "départ",
+      q: "python",
+      category: "Data",
+      level: "beginner",
+      free: "true",
+      sort: "rating",
+    });
+  });
+
   it("charge toutes les pages et convertit vers les types de la maquette", async () => {
     fetchMock
       .mockResolvedValueOnce(json({ items: [card("a"), card("b")], nextCursor: "c2" }))
@@ -485,6 +523,39 @@ describe("erreurs et session", () => {
   it("transforme une panne réseau en message lisible", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await expect(httpApi.listCatalog("")).rejects.toThrow("Impossible de joindre le serveur");
+  });
+
+  it("interrompt un appel trop long et distingue le timeout d'une panne réseau", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(
+      (request) =>
+        new Promise((_resolve, reject) => {
+          request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+        }),
+    );
+
+    const result = httpApi.listCatalog("").catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    await expect(result).resolves.toMatchObject({
+      problem: {
+        code: "timeout",
+        status: 0,
+        detail: "Le serveur met trop de temps à répondre. Réessayez dans quelques instants.",
+      },
+    });
+    expect(fetchMock.mock.calls[0][0].signal.aborted).toBe(true);
+  });
+
+  it("refuse une réponse réussie sans données quand le contrat en exige", async () => {
+    const missing = unwrap(Promise.resolve({ response: new Response(null, { status: 200 }) }));
+    await expect(missing).rejects.toMatchObject({
+      problem: { code: "unexpected_response", status: 200 },
+    });
+
+    await expect(
+      unwrap(Promise.resolve({ response: new Response(null, { status: 204 }) })),
+    ).resolves.toBeUndefined();
   });
 
   it("branche toutes les fonctions de la maquette sur l'API", async () => {
@@ -894,6 +965,46 @@ describe("éditeur de cours", () => {
     expect(row).toMatchObject({ completionRate: 25, revenue: 0, lessonCount: 3 });
     expect(row.course.reviewNote).toBe("Ajoutez un quiz");
   });
+
+  it("couvre duplication, archivage, nouvelle revue et cycle Studio du cours", async () => {
+    const revision = { ...draftOut("draft"), revisionRequestedAt: "2026-12-19T10:00:00Z" };
+    fetchMock
+      .mockResolvedValueOnce(json(draftOut("draft")))
+      .mockResolvedValueOnce(json(draftOut("archived")))
+      .mockResolvedValueOnce(json(draftOut("draft")))
+      .mockResolvedValueOnce(json(revision))
+      .mockResolvedValueOnce(json(draftOut("published")))
+      .mockResolvedValueOnce(json(draftOut("draft")))
+      .mockResolvedValueOnce(json(draftOut("trashed")))
+      .mockResolvedValueOnce(json(draftOut("draft")))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(httpApi.duplicateCourse("u1", "c1")).resolves.toMatchObject({ status: "draft" });
+    await expect(httpApi.setCourseArchived("u1", "c1", true)).resolves.toMatchObject({
+      status: "archived",
+    });
+    await expect(httpApi.setCourseArchived("u1", "c1", false)).resolves.toMatchObject({ status: "draft" });
+    await expect(httpApi.requestCourseReview("u1", "c1")).resolves.toMatchObject({
+      revisionRequestedAt: "2026-12-19T10:00:00Z",
+    });
+    await httpApi.publishCourseNow("u1", "c1");
+    await httpApi.unscheduleCourse("u1", "c1");
+    await httpApi.trashCourse("u1", "c1");
+    await httpApi.restoreCourse("u1", "c1");
+    await expect(httpApi.deleteCourse("u1", "c1")).resolves.toBeUndefined();
+
+    expect(fetchMock.mock.calls.map(([request]) => new URL(request.url).pathname)).toEqual([
+      "/api/v1/instructor/courses/c1/duplicate",
+      "/api/v1/instructor/courses/c1/archive",
+      "/api/v1/instructor/courses/c1/unarchive",
+      "/api/v1/instructor/courses/c1/request-review",
+      "/api/v1/studio/courses/c1/publish-now",
+      "/api/v1/studio/courses/c1/unschedule",
+      "/api/v1/studio/courses/c1/trash",
+      "/api/v1/studio/courses/c1/restore",
+      "/api/v1/studio/courses/c1",
+    ]);
+  });
 });
 
 describe("comptes (admin)", () => {
@@ -936,6 +1047,40 @@ describe("comptes (admin)", () => {
     expect(request.method).toBe("PATCH");
     expect(await request.json()).toEqual({ status: "suspended" });
     expect(user.status).toBe("suspended");
+  });
+});
+
+describe("apprenants du formateur", () => {
+  it("enchaîne les pages, conserve les valeurs nulles et envoie un message", async () => {
+    const student = (id: string, lastActivityAt: string | null) => ({
+      enrollmentId: `e-${id}`,
+      user: {
+        id,
+        email: `${id}@example.com`,
+        firstName: "Léa",
+        lastName: "Martin",
+        role: "learner",
+        bio: "",
+      },
+      course: { id: "c1", title: "Python" },
+      progress: 50,
+      enrolledAt: "2026-12-01T10:00:00Z",
+      lastActivityAt,
+      status: "active",
+    });
+    fetchMock
+      .mockResolvedValueOnce(json({ items: [student("u1", null)], nextCursor: "p2" }))
+      .mockResolvedValueOnce(json({ items: [student("u2", "2026-12-18T10:00:00Z")], nextCursor: null }))
+      .mockResolvedValueOnce(json({ accepted: true }, 202));
+
+    const rows = await httpApi.listInstructorStudents("formateur");
+    expect(rows.map((row) => [row.user.id, row.lastActivityAt])).toEqual([
+      ["u1", null],
+      ["u2", "2026-12-18T10:00:00Z"],
+    ]);
+    expect(new URL(fetchMock.mock.calls[1][0].url).searchParams.get("cursor")).toBe("p2");
+    await expect(httpApi.sendMessageToLearner("formateur", "u2", "Bravo")).resolves.toBe(true);
+    expect(await fetchMock.mock.calls[2][0].json()).toEqual({ body: "Bravo" });
   });
 });
 
@@ -986,6 +1131,115 @@ describe("modération", () => {
       youtubeIds: [{ videoId: "v1", youtubeId: "dQw4w9WgXcQ" }],
     });
     expect(course.status).toBe("published");
+  });
+});
+
+describe("avis administratifs et audit", () => {
+  const author = { id: "u2", firstName: "Marie", lastName: "Dupont", role: "learner", bio: "" };
+  const review = {
+    id: "r1",
+    course: { id: "c1", title: "Python" },
+    author,
+    rating: 4,
+    body: "Très bien",
+    createdAt: "2026-12-01T10:00:00Z",
+    updatedAt: "2026-12-02T10:00:00Z",
+    hidden: false,
+    hiddenAt: null,
+    hiddenReason: null,
+  };
+
+  it("pagine les avis, normalise les nulls et masque avec un motif facultatif", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ items: [review], nextCursor: "p2" }))
+      .mockResolvedValueOnce(
+        json({ items: [{ ...review, id: "r2", hidden: true, hiddenReason: "Spam" }], nextCursor: null }),
+      )
+      .mockResolvedValueOnce(json({ ...review, hidden: true, hiddenAt: "2026-12-19T10:00:00Z" }));
+
+    const rows = await httpApi.listAdminReviews("all");
+    expect(rows.map((row) => [row.id, row.hiddenReason])).toEqual([
+      ["r1", undefined],
+      ["r2", "Spam"],
+    ]);
+    expect(new URL(fetchMock.mock.calls[1][0].url).searchParams.get("cursor")).toBe("p2");
+
+    const hidden = await httpApi.setReviewHidden("r1", true);
+    expect(hidden.hiddenAt).toBe("2026-12-19T10:00:00Z");
+    expect(await fetchMock.mock.calls[2][0].json()).toEqual({ hidden: true, reason: null });
+  });
+
+  it("pagine le journal, applique les filtres et accepte un acteur supprimé", async () => {
+    const entry = (id: string, actor: typeof author | null) => ({
+      id,
+      actor,
+      action: "user.status_changed",
+      targetType: "user",
+      targetId: "u9",
+      targetLabel: null,
+      details: { status: "suspended" },
+      createdAt: "2026-12-19T10:00:00Z",
+    });
+    fetchMock
+      .mockResolvedValueOnce(json({ items: [entry("a1", null)], nextCursor: "p2" }))
+      .mockResolvedValueOnce(json({ items: [entry("a2", author)], nextCursor: null }));
+
+    const entries = await httpApi.listAuditLog({ action: "user.status_changed", targetType: "user" });
+    expect(entries[0]).toMatchObject({ actor: undefined, actorId: undefined, targetLabel: undefined });
+    expect(entries[1].actor?.firstName).toBe("Marie");
+    const firstQuery = new URL(fetchMock.mock.calls[0][0].url).searchParams;
+    expect(Object.fromEntries(firstQuery)).toMatchObject({
+      action: "user.status_changed",
+      targetType: "user",
+    });
+    expect(new URL(fetchMock.mock.calls[1][0].url).searchParams.get("cursor")).toBe("p2");
+  });
+});
+
+describe("actions groupées et recherche Studio", () => {
+  it("normalise les résultats partiels et transmet les actions", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        json({
+          done: 1,
+          failed: 1,
+          results: [
+            { id: "c1", ok: true, code: null, message: null },
+            { id: "c2", ok: false, code: "conflict", message: "Cours publié" },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        json({ done: 1, failed: 0, results: [{ id: "l1", ok: true, code: null, message: null }] }),
+      );
+
+    const courses = await httpApi.bulkStudioCourses("u1", ["c1", "c2"], { action: "archive" });
+    expect(courses.results).toEqual([
+      { id: "c1", ok: true, code: undefined, message: undefined },
+      { id: "c2", ok: false, code: "conflict", message: "Cours publié" },
+    ]);
+    const lessons = await httpApi.bulkStudioLessons("u1", ["l1"], {
+      action: "set_access",
+      access: "public",
+    });
+    expect(lessons).toMatchObject({ done: 1, failed: 0 });
+    expect(await fetchMock.mock.calls[0][0].json()).toEqual({ ids: ["c1", "c2"], action: "archive" });
+    expect(await fetchMock.mock.calls[1][0].json()).toEqual({
+      ids: ["l1"],
+      action: "set_access",
+      access: "public",
+    });
+  });
+
+  it("évite un appel pour une recherche trop courte et normalise le terme valide", async () => {
+    await expect(httpApi.studioSearch("u1", " x ")).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(
+      json({ hits: [{ kind: "course", id: "c1", title: "Python", subtitle: null, href: "/studio/c1" }] }),
+    );
+    await expect(httpApi.studioSearch("u1", "  python  ")).resolves.toHaveLength(1);
+    expect(new URL(fetchMock.mock.calls[0][0].url).searchParams.get("q")).toBe("python");
   });
 });
 
