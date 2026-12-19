@@ -8,6 +8,7 @@ import { expect, test } from "../e2e/csp-guard";
 const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
 const SEED_PASSWORD = process.env.LH_SEED_PASSWORD ?? "";
 const PASSWORD = "Une phrase de passe pour les tests";
+const mfaSecrets = new Map<string, string>();
 
 function totp(secret: string): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -52,14 +53,21 @@ async function login(page: Page, email: string, password: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   if (new URL(page.url()).pathname === "/mfa") {
     const begin = page.getByRole("button", { name: "Commencer la configuration" });
-    await expect(begin).toBeVisible();
-    await begin.click();
-    const secret = (await page.locator("code").first().textContent())?.trim();
-    expect(secret).toBeTruthy();
-    await page.getByLabel("Code à 6 chiffres").fill(totp(secret!));
-    await page.getByRole("button", { name: "Valider" }).click();
-    await expect(page.getByRole("heading", { name: "Codes de secours" })).toBeVisible();
-    await page.getByRole("button", { name: "J'ai sauvegardé mes codes" }).click();
+    if (await begin.isVisible()) {
+      await begin.click();
+      const secret = (await page.locator("code").first().textContent())?.trim();
+      expect(secret).toBeTruthy();
+      mfaSecrets.set(email, secret!);
+      await page.getByLabel("Code à 6 chiffres").fill(totp(secret!));
+      await page.getByRole("button", { name: "Valider" }).click();
+      await expect(page.getByRole("heading", { name: "Codes de secours" })).toBeVisible();
+      await page.getByRole("button", { name: "J'ai sauvegardé mes codes" }).click();
+    } else {
+      const secret = mfaSecrets.get(email);
+      expect(secret, `Secret MFA manquant pour ${email}`).toBeTruthy();
+      await page.getByLabel("Code MFA ou de secours").fill(totp(secret!));
+      await page.getByRole("button", { name: "Valider" }).click();
+    }
     await page.waitForURL((url) => url.pathname !== "/mfa");
   }
 }
@@ -984,7 +992,9 @@ test("RGPD : export de ses données, puis suppression du compte et connexion imp
   const registered = await page.request.post("/api/v1/auth/register", {
     data: { firstName: "Nora", lastName: "Export", email, password: PASSWORD },
   });
-  expect(registered.status()).toBe(201);
+  expect(registered.status()).toBe(202);
+
+  await login(page, email, PASSWORD);
 
   await page.goto("/settings");
   const download = page.waitForEvent("download");
@@ -1071,6 +1081,9 @@ test("inscription, confirmation de l'e-mail, profil, préférences et déconnexi
   await page.getByLabel("Mot de passe").fill(PASSWORD);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 
+  await expect(page).toHaveURL(/\/login\?registered=1$/);
+  await expect(page.getByText(/Si cette adresse peut être inscrite/)).toBeVisible();
+  await login(page, email, PASSWORD);
   await expect(page).toHaveURL(/\/catalog$/);
   const banner = page.getByRole("status").filter({ hasText: "Confirmez votre adresse e-mail" });
   await expect(banner).toBeVisible();
@@ -1101,15 +1114,16 @@ test("inscription, confirmation de l'e-mail, profil, préférences et déconnexi
   await expect(page).toHaveURL(/\/login\?next=%2Fprofile/);
 });
 
-test("inscription refusée : adresse déjà utilisée, message sous le champ", async ({ page }) => {
+test("inscription existante : réponse neutre sans divulguer le compte", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Prénom").fill("Marie");
   await page.getByLabel("Nom", { exact: true }).fill("Doublon");
   await page.getByLabel("Adresse e-mail").fill("marie.dupont@example.com");
   await page.getByLabel("Mot de passe").fill(PASSWORD);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByText("Un compte existe déjà avec cette adresse e-mail.")).toBeVisible();
-  await expect(page.getByLabel("Adresse e-mail")).toHaveAttribute("aria-invalid", "true");
+  await expect(page).toHaveURL(/\/login\?registered=1$/);
+  await expect(page.getByText(/Si cette adresse peut être inscrite/)).toBeVisible();
+  await expect(page.getByText("Un compte existe déjà avec cette adresse e-mail.")).toHaveCount(0);
 });
 
 test("mot de passe oublié : lien par e-mail, nouveau mot de passe, reconnexion", async ({ page }) => {
@@ -1120,6 +1134,8 @@ test("mot de passe oublié : lien par e-mail, nouveau mot de passe, reconnexion"
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe").fill(PASSWORD);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page).toHaveURL(/\/login\?registered=1$/);
+  await login(page, email, PASSWORD);
   await expect(page).toHaveURL(/\/catalog$/);
   await page.getByRole("button", { name: /Menu du compte/ }).click();
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
