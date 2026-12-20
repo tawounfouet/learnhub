@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Index, LargeBinary, SmallInteger, Text, func, text
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Index, LargeBinary, SmallInteger, Text, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, INET, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -70,6 +70,8 @@ class User(Base):
     mfa_secret_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
     mfa_pending_secret_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
     mfa_enabled_at: Mapped[datetime | None]
+    # Dernier pas TOTP accepté (compteur RFC 6238) : un code ne sert qu'une fois.
+    mfa_last_totp_step: Mapped[int | None] = mapped_column(BigInteger)
     mfa_recovery_hashes: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     joined_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_active_at: Mapped[datetime] = mapped_column(server_default=func.now())

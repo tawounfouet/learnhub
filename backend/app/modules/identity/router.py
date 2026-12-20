@@ -179,6 +179,11 @@ async def logout(auth: PendingAuth, response: Response) -> None:
     _clear_session_cookie(response)
 
 
+# Essais MFA par compte, toutes sessions et adresses confondues.
+MFA_USER_LIMIT = 20
+MFA_USER_WINDOW_S = 3600
+
+
 def _require_pending_admin(auth: PendingAuth) -> None:
     if auth.user.role is not UserRole.ADMIN or auth.session.mfa_verified_at is not None:
         raise ApiError("conflict", 409, "Cette session ne requiert pas de validation MFA.")
@@ -198,6 +203,8 @@ async def confirm_mfa(
 ) -> MfaConfirmationOut:
     _require_pending_admin(auth)
     await limiter.hit(f"mfa-confirm:{auth.session.id}:{client_ip(request)}", limit=8, window_s=600)
+    # Par compte aussi : rouvrir une session ne redonne pas d'essais.
+    await limiter.hit(f"mfa-user:{auth.user.id}", limit=MFA_USER_LIMIT, window_s=MFA_USER_WINDOW_S)
     codes = await service.confirm_mfa_enrollment(db, auth.user, auth.session, body.code)
     return MfaConfirmationOut(me=service.me_out(auth.user, auth.session), recovery_codes=codes)
 
@@ -206,6 +213,7 @@ async def confirm_mfa(
 async def verify_mfa(body: MfaCodeIn, auth: PendingAuth, db: DbSession, request: Request) -> MeOut:
     _require_pending_admin(auth)
     await limiter.hit(f"mfa-verify:{auth.session.id}:{client_ip(request)}", limit=8, window_s=600)
+    await limiter.hit(f"mfa-user:{auth.user.id}", limit=MFA_USER_LIMIT, window_s=MFA_USER_WINDOW_S)
     await service.verify_mfa(db, auth.user, auth.session, body.code)
     return service.me_out(auth.user, auth.session)
 

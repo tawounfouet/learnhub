@@ -9,8 +9,10 @@ const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
 const SEED_PASSWORD = process.env.LH_SEED_PASSWORD ?? "";
 const PASSWORD = "Une phrase de passe pour les tests";
 const mfaSecrets = new Map<string, string>();
+// Dernier pas TOTP présenté par compte : l'API refuse le rejeu d'un code déjà consommé.
+const mfaLastStep = new Map<string, number>();
 
-function totp(secret: string): string {
+function totp(secret: string, step: number): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = "";
   for (const char of secret.replace(/=+$/, "").toUpperCase()) {
@@ -22,7 +24,7 @@ function totp(secret: string): string {
     ),
   );
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  counter.writeBigUInt64BE(BigInt(step));
   const digest = createHmac("sha1", key).update(counter).digest();
   const offset = digest[digest.length - 1] & 0x0f;
   const value = (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
@@ -45,6 +47,19 @@ async function lastLinkSentTo(email: string, path: "/verify-email" | "/reset-pas
   throw new Error(`Aucun lien ${path} reçu pour ${email}`);
 }
 
+/** Code jamais présenté pour ce compte (le pas suivant est toléré), sinon attente du pas suivant. */
+async function freshTotp(email: string, secret: string): Promise<string> {
+  const now = Math.floor(Date.now() / 30_000);
+  const last = mfaLastStep.get(email) ?? -1;
+  const step = [now, now + 1].find((candidate) => candidate > last);
+  if (step === undefined) {
+    await new Promise((resolve) => setTimeout(resolve, 30_000 - (Date.now() % 30_000) + 100));
+    return freshTotp(email, secret);
+  }
+  mfaLastStep.set(email, step);
+  return totp(secret, step);
+}
+
 async function login(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Adresse e-mail").fill(email);
@@ -60,14 +75,15 @@ async function login(page: Page, email: string, password: string) {
       const secret = (await page.locator("code").first().textContent())?.trim();
       expect(secret).toBeTruthy();
       mfaSecrets.set(email, secret!);
-      await page.getByLabel("Code à 6 chiffres").fill(totp(secret!));
+      mfaLastStep.delete(email);
+      await page.getByLabel("Code à 6 chiffres").fill(await freshTotp(email, secret!));
       await page.getByRole("button", { name: "Valider" }).click();
       await expect(page.getByRole("heading", { name: "Codes de secours" })).toBeVisible();
       await page.getByRole("button", { name: "J'ai sauvegardé mes codes" }).click();
     } else {
       const secret = mfaSecrets.get(email);
       expect(secret, `Secret MFA manquant pour ${email}`).toBeTruthy();
-      await verify.fill(totp(secret!));
+      await verify.fill(await freshTotp(email, secret!));
       await page.getByRole("button", { name: "Valider" }).click();
     }
     await page.waitForURL((url) => url.pathname !== "/mfa");

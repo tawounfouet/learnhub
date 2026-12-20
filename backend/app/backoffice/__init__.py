@@ -60,7 +60,7 @@ def backoffice_sessionmaker() -> async_sessionmaker[AsyncSession]:
 
 
 def _client_key(request: Request) -> str:
-    token = request.cookies.get(get_settings().cookie_name)
+    token = request.cookies.get(get_settings().effective_cookie_name)
     if token:
         return "backoffice:" + hashlib.sha256(token.encode()).hexdigest()
     return "backoffice:ip:" + (request.client.host if request.client else "?")
