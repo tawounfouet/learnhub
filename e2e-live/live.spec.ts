@@ -53,7 +53,10 @@ async function freshTotp(email: string, secret: string): Promise<string> {
   const last = mfaLastStep.get(email) ?? -1;
   const step = [now, now + 1].find((candidate) => candidate > last);
   if (step === undefined) {
-    await new Promise((resolve) => setTimeout(resolve, 30_000 - (Date.now() % 30_000) + 100));
+    const wait = 30_000 - (Date.now() % 30_000) + 100;
+    // L'attente ne doit pas consommer le budget du test (30 s) : on l'ajoute au délai.
+    test.info().setTimeout(test.info().timeout + wait);
+    await new Promise((resolve) => setTimeout(resolve, wait));
     return freshTotp(email, secret);
   }
   mfaLastStep.set(email, step);
