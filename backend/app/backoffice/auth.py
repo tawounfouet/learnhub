@@ -1,8 +1,8 @@
 """Accès au back-office : la session de l'application, réservée aux comptes admin actifs.
 
-Pas d'écran de connexion propre : le cookie `lh_session` est validé comme pour l'API
-(`resolve_session`), à chaque requête. Déconnexion, révocation et blocage s'appliquent donc
-aussitôt. Toutes les opérations autres que la liste et la fiche sont refusées.
+Pas d'écran de connexion propre : le cookie de session (`effective_cookie_name`) est validé comme
+pour l'API (`resolve_session`, MFA admin compris), à chaque requête. Déconnexion, révocation et
+blocage s'appliquent donc aussitôt. Toutes les opérations autres que la liste et la fiche sont refusées.
 """
 
 import hashlib
@@ -58,16 +58,19 @@ class SessionAuthentication(AuthenticationBackend):
         return RedirectResponse(get_settings().frontend_url, status_code=302)
 
     async def authenticate(self, request: Request) -> Response | bool:
-        token = request.cookies.get(get_settings().cookie_name)
+        token = request.cookies.get(get_settings().effective_cookie_name)
         if not token:
             return RedirectResponse(login_url(), status_code=302)
         async with get_sessionmaker()() as db, db.begin():
             resolved = await resolve_session(db, token)
         if resolved is None or resolved[1].status is not UserStatus.ACTIVE:
             return RedirectResponse(login_url(), status_code=302)
-        user = resolved[1]
+        session, user = resolved
         if user.role is not UserRole.ADMIN or user.anonymized_at is not None:
             return HTMLResponse(FORBIDDEN_PAGE, status_code=403)
+        if session.mfa_verified_at is None:
+            # Même règle que l'API : une session admin sans MFA validé n'ouvre rien.
+            return RedirectResponse(login_url(), status_code=302)
         setattr(request.state, _USER_STATE, user.id)
         return True
 

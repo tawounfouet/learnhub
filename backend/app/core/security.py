@@ -98,11 +98,21 @@ def totp_code(secret: str, *, at: int | None = None) -> str:
     return f"{value:06d}"
 
 
-def totp_matches(secret: str, candidate: str, *, at: int | None = None) -> bool:
+def totp_matching_step(secret: str, candidate: str, *, at: int | None = None) -> int | None:
+    """Pas de temps (compteur RFC 6238) du code accepté, ou None : sert à refuser un rejeu."""
     if len(candidate) != 6 or not candidate.isdigit():
-        return False
+        return None
     moment = int(time.time()) if at is None else at
-    return any(hmac.compare_digest(totp_code(secret, at=moment + drift), candidate) for drift in (-30, 0, 30))
+    matched: int | None = None
+    # Les trois fenêtres sont toujours calculées : pas d'écart de temps selon la position du code.
+    for drift in (-30, 0, 30):
+        if hmac.compare_digest(totp_code(secret, at=moment + drift), candidate):
+            matched = (moment + drift) // 30
+    return matched
+
+
+def totp_matches(secret: str, candidate: str, *, at: int | None = None) -> bool:
+    return totp_matching_step(secret, candidate, at=at) is not None
 
 
 def totp_uri(secret: str, email: str) -> str:

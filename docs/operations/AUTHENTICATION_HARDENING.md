@@ -5,6 +5,9 @@
 - Tout compte `admin` doit enrôler puis valider un TOTP avant que les dépendances d'autorisation acceptent son rôle.
 - La session pré-MFA expire côté serveur après 10 minutes et n'ouvre que `GET /me`, la déconnexion et les routes MFA.
 - Les secrets TOTP sont chiffrés par PostgreSQL `pgcrypto` avec `LH_MFA_ENCRYPTION_KEY`.
+- Un code TOTP ne sert qu'une fois : le dernier pas accepté est mémorisé par compte (`users.mfa_last_totp_step`) et tout pas égal ou antérieur est refusé.
+- Les essais MFA (activation et validation) sont limités par session et adresse IP (8 par 10 minutes) et aussi par compte (20 par heure), toutes sessions confondues : se reconnecter ne redonne pas d'essais.
+- Le back-office SQLAdmin applique la même règle que l'API : une session admin sans MFA validé est renvoyée vers la connexion. Il lit le même cookie que l'API (`__Host-lh_session` dans les environnements exposés).
 - Dix codes de secours sont remis une seule fois. Chaque code est stocké haché et consommé atomiquement à son premier usage.
 - La liste de compte ne montre que les sessions actives. Une session peut être révoquée à distance et la révocation de la session courante déconnecte immédiatement.
 - Le changement de mot de passe connecté conserve la session courante, révoque les autres et envoie une notification.
@@ -27,12 +30,13 @@ Pour les déploiements Ansible, Caddy ou Nginx communique avec l'API depuis la b
 
 1. Se connecter avec un administrateur sans MFA et vérifier que toute route `/admin/*` répond `403 mfa_enrollment_required`.
 2. Enrôler une application TOTP, refuser un mauvais code, puis accepter le bon code.
-3. Sauvegarder les codes de secours, se reconnecter avec l'un d'eux et vérifier que son rejeu est refusé.
-4. Ouvrir deux navigateurs, révoquer le premier depuis le second et confirmer que le cookie volé ne donne plus accès.
-5. Modifier le mot de passe, vérifier que la session courante reste active et que toutes les autres sont fermées.
-6. Contrôler le nom `__Host-lh_session`, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` et l'absence de `Domain`.
-7. Depuis la cible réelle, injecter un faux `X-Forwarded-For` directement puis via le proxy. Seul le proxy de confiance doit pouvoir définir l'IP client utilisée par les limites de débit.
-8. Vérifier qu'un environnement exposé sans clés Stripe refuse la passerelle simulée et que `/api/v1/dev/checkout/*` répond 404.
+3. Sauvegarder les codes de secours, se reconnecter avec l'un d'eux et vérifier que son rejeu est refusé. Faire de même avec un code TOTP déjà utilisé.
+4. Avec une session admin en attente de MFA, ouvrir `/api/internal/db/` et vérifier la redirection vers la connexion.
+5. Ouvrir deux navigateurs, révoquer le premier depuis le second et confirmer que le cookie volé ne donne plus accès.
+6. Modifier le mot de passe, vérifier que la session courante reste active et que toutes les autres sont fermées.
+7. Contrôler le nom `__Host-lh_session`, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` et l'absence de `Domain`.
+8. Depuis la cible réelle, injecter un faux `X-Forwarded-For` directement puis via le proxy. Seul le proxy de confiance doit pouvoir définir l'IP client utilisée par les limites de débit.
+9. Vérifier qu'un environnement exposé sans clés Stripe refuse la passerelle simulée et que `/api/v1/dev/checkout/*` répond 404.
 
 ## Rotation et incident
 

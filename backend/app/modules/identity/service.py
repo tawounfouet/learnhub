@@ -20,7 +20,7 @@ from app.core.security import (
     password_problem,
     recovery_code_hash,
     token_hash,
-    totp_matches,
+    totp_matching_step,
     totp_uri,
     verify_password_async,
 )
@@ -221,6 +221,15 @@ def _recovery_material() -> tuple[list[str], list[str]]:
     return codes, [recovery_code_hash(code) for code in codes]
 
 
+def _accept_totp(user: User, secret: str, code: str) -> bool:
+    """Accepte un code TOTP une seule fois : un pas déjà consommé (ou antérieur) est refusé."""
+    step = totp_matching_step(secret, code)
+    if step is None or (user.mfa_last_totp_step is not None and step <= user.mfa_last_totp_step):
+        return False
+    user.mfa_last_totp_step = step
+    return True
+
+
 def complete_mfa_session(session: UserSession) -> None:
     now = utcnow()
     session.mfa_verified_at = now
@@ -233,7 +242,8 @@ async def confirm_mfa_enrollment(db: AsyncSession, user: User, session: UserSess
     if pending is None or user.mfa_enabled_at is not None:
         raise ApiError("mfa_enrollment_missing", 409, "Commencez une nouvelle configuration MFA.")
     secret = await _decrypt_mfa_secret(db, pending)
-    if not totp_matches(secret, code):
+    user.mfa_last_totp_step = None
+    if not _accept_totp(user, secret, code):
         raise validation_error("Code d'authentification invalide.", "code")
     codes, hashes = _recovery_material()
     user.mfa_secret_encrypted = pending
@@ -251,7 +261,7 @@ async def verify_mfa(db: AsyncSession, user: User, session: UserSession, code: s
     if user.role is not UserRole.ADMIN or user.mfa_enabled_at is None or encrypted is None:
         raise ApiError("mfa_not_configured", 409, "Le MFA n'est pas configuré.")
     secret = await _decrypt_mfa_secret(db, encrypted)
-    accepted = totp_matches(secret, code)
+    accepted = _accept_totp(user, secret, code)
     if not accepted:
         digest = recovery_code_hash(code)
         hashes = list(user.mfa_recovery_hashes or [])
@@ -270,7 +280,7 @@ async def rotate_recovery_codes(db: AsyncSession, user: User, code: str) -> list
     if user.mfa_enabled_at is None or encrypted is None:
         raise ApiError("mfa_not_configured", 409, "Le MFA n'est pas configuré.")
     secret = await _decrypt_mfa_secret(db, encrypted)
-    if not totp_matches(secret, code):
+    if not _accept_totp(user, secret, code):
         raise validation_error("Code d'authentification invalide.", "code")
     codes, hashes = _recovery_material()
     user.mfa_recovery_hashes = hashes

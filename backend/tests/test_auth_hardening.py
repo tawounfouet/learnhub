@@ -1,12 +1,15 @@
 """R006-R008 : MFA administrateur, sessions actives et authentification durcie."""
 
+import time
 from typing import Any
 
 import httpx
+import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import totp_code
+from app.modules.identity import router
 from app.modules.identity.models import User, UserRole, UserSession
 from tests.helpers import PASSWORD, csrf, login, register
 
@@ -54,6 +57,72 @@ async def test_admin_mfa_enrollment_is_mandatory_and_secret_is_encrypted(
     assert body["me"]["mfaEnabled"] is True
     assert body["me"]["mfaRequired"] is False
     assert (await client.get("/api/v1/admin/users")).status_code == 200
+
+
+async def _enrolled_admin(client: httpx.AsyncClient, db: AsyncSession) -> tuple[str, dict[str, Any]]:
+    me, _ = await _pending_admin(client, db)
+    secret = (await client.post("/api/v1/auth/mfa/enroll", headers=csrf(me))).json()["secret"]
+    confirmed = await client.post(
+        "/api/v1/auth/mfa/enroll/confirm", json={"code": totp_code(secret)}, headers=csrf(me)
+    )
+    assert confirmed.status_code == 200
+    return secret, confirmed.json()["me"]
+
+
+async def _login_pending(client: httpx.AsyncClient) -> dict[str, Any]:
+    pending = await client.post(
+        "/api/v1/auth/login", json={"email": "marie.dupont@example.com", "password": PASSWORD}
+    )
+    assert pending.json()["mfaRequired"] is True
+    return dict(pending.json())
+
+
+async def test_totp_code_cannot_be_replayed(client: httpx.AsyncClient, db: AsyncSession) -> None:
+    secret, current = await _enrolled_admin(client, db)
+    now = int(time.time())
+    # Le code d'activation est consommé : il ne valide pas une nouvelle session.
+    await client.post("/api/v1/auth/logout", headers=csrf(current))
+    pending = await _login_pending(client)
+    replayed = await client.post(
+        "/api/v1/auth/mfa/verify", json={"code": totp_code(secret, at=now)}, headers=csrf(pending)
+    )
+    assert replayed.status_code == 422
+    # Le pas suivant (dérive tolérée) est accepté une fois, puis refusé à son tour.
+    following = totp_code(secret, at=now + 30)
+    verified = await client.post("/api/v1/auth/mfa/verify", json={"code": following}, headers=csrf(pending))
+    assert verified.status_code == 200
+    await client.post("/api/v1/auth/logout", headers=csrf(verified.json()))
+    pending = await _login_pending(client)
+    again = await client.post("/api/v1/auth/mfa/verify", json={"code": following}, headers=csrf(pending))
+    assert again.status_code == 422
+
+
+async def test_mfa_attempts_are_limited_per_account_across_sessions(
+    client: httpx.AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, current = await _enrolled_admin(client, db)
+    # 4 essais : la confirmation d'activation en a déjà consommé un.
+    monkeypatch.setattr(router, "MFA_USER_LIMIT", 4)
+    await client.post("/api/v1/auth/logout", headers=csrf(current))
+    statuses = []
+    for _ in range(4):
+        # Une nouvelle session à chaque essai : la limite par session ne suffit plus.
+        client.cookies.clear()
+        pending = await _login_pending(client)
+        attempt = await client.post("/api/v1/auth/mfa/verify", json={"code": "000000"}, headers=csrf(pending))
+        statuses.append(attempt.status_code)
+    assert statuses == [422, 422, 422, 429]
+
+
+async def test_backoffice_refuses_admin_session_without_mfa(
+    client: httpx.AsyncClient, db: AsyncSession
+) -> None:
+    await _pending_admin(client, db)
+    assert (await client.get("/api/v1/admin/users")).status_code == 403
+    for path in ("/api/internal/db/", "/api/internal/db/user/list"):
+        response = await client.get(path, follow_redirects=False)
+        assert response.status_code == 302
+        assert "/login" in response.headers["location"]
 
 
 async def test_admin_recovery_code_is_single_use(client: httpx.AsyncClient, db: AsyncSession) -> None:

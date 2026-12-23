@@ -93,7 +93,7 @@ Corrigés dans cette revue : contrat OpenAPI servi en production (désormais mas
 | Contrôle | Statut | Mise en œuvre |
 | --- | --- | --- |
 | Contrôle côté serveur | Conforme | Dépendances FastAPI par rôle (apprenant, formateur, admin) et par propriété (un formateur ne voit que ses cours) ; tests d'accès croisés |
-| Back-office | Conforme | Admins seulement, lecture seule (transaction `READ ONLY`), liste d'adresses IP au proxy, consultations journalisées |
+| Back-office | Conforme | Admins seulement, MFA validé exigé comme pour l'API, lecture seule (transaction `READ ONLY`), liste d'adresses IP au proxy, consultations journalisées |
 
 ### V9 et V11 - Jetons et cryptographie
 
