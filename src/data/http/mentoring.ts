@@ -111,7 +111,7 @@ export async function endMentorshipAsTutor(_tutorId: string, mentorshipId: strin
   );
 }
 
-export function listGivenAssignments(_tutorId: string, mentorshipId: string): Promise<AssignmentView[]> {
+export function listGivenAssignments(_tutorId: string, mentorshipId?: string): Promise<AssignmentView[]> {
   return allPages((cursor) =>
     unwrap(client.GET("/api/v1/instructor/assignments", { params: { query: { mentorshipId, cursor } } })),
   );

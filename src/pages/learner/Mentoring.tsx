@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { PageHeader } from "@/components/common/PageHeader";
 import { QueryState } from "@/components/common/QueryState";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { MentoringTabs } from "@/components/mentoring/MentoringTabs";
 import { AssignmentGroup, FormError } from "@/components/mentoring/parts";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -59,6 +60,7 @@ export default function Mentoring() {
         title="Mon accompagnement"
         description="Votre tuteur, vos devoirs et ses retours, au même endroit."
       />
+      <MentoringTabs side="learner" />
       <QueryState query={links}>
         {(all) => {
           const pending = all.filter((m) => m.status === "pending");
@@ -151,7 +153,7 @@ export default function Mentoring() {
         description={
           refusing
             ? "Le formateur sera prévenu et ne pourra pas vous reproposer un accompagnement pendant 30 jours."
-            : "Votre tuteur n'aura plus accès à vos devoirs. Vous pourrez encore les consulter pendant 12 mois."
+            : "Votre tuteur n'aura plus accès à vos devoirs, et vos rendez-vous à venir seront annulés. Vous pourrez encore les consulter pendant 12 mois."
         }
         confirmLabel={refusing ? "Refuser" : "Mettre fin"}
         destructive

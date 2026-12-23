@@ -123,6 +123,8 @@ Le schéma ne montre que les colonnes structurantes. Le détail de chaque table 
 | `assignment_kind` | `work`, `check` |
 | `assignment_status` | `todo`, `submitted`, `changes_requested`, `done` |
 | `submission_decision` | `approved`, `changes_requested` |
+| `mentoring_side` | `tutor`, `learner` |
+| `appointment_status` | `proposed`, `confirmed`, `declined`, `cancelled` |
 
 Les 8 catégories de cours de la maquette (`Data Science`, `Développement web`, etc.) sont stockées en `text` avec une contrainte `CHECK` : en ajouter une demande une migration, ce qui est voulu en v1.
 
@@ -426,7 +428,7 @@ Rappels d'apprentissage envoyés, pour n'en envoyer qu'un par jour local.
 
 ## Accompagnement
 
-Lien entre un formateur (tuteur) et un apprenant (élève), devoirs et rendus. Migration `0021_mentoring`.
+Lien entre un formateur (tuteur) et un apprenant (élève), devoirs, rendus et rendez-vous. Migrations `0021_mentoring` et `0022_appointments`.
 
 ### `mentorships`
 
@@ -477,9 +479,35 @@ Lien entre un formateur (tuteur) et un apprenant (élève), devoirs et rendus. M
 
 **Index** : `assignment_id` ; unique partiel `(assignment_id) WHERE reviewed_at IS NULL` (un seul rendu à corriger).
 
-**Suppression de compte** : ceux de l'élève disparaissent avec devoirs et rendus ; ceux du tuteur sont fermés et restent lisibles par l'élève.
+### `appointments`
 
-**Conservation** : un lien terminé est effacé 12 mois après sa fin, avec ses devoirs et ses rendus (tâche nocturne du worker).
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | `uuid` | non | Clé primaire |
+| `mentorship_id` | `uuid` | non | → `mentorships.id`, `ON DELETE CASCADE` |
+| `proposed_by` | `mentoring_side` | non | `tutor` ou `learner` : l'autre personne répond |
+| `title` | `text` | non | 3 à 120 caractères |
+| `starts_at` | `timestamptz` | non | |
+| `duration_minutes` | `integer` | non | 15 à 180 |
+| `meeting_url` | `text` | oui | `https://` seulement |
+| `status` | `appointment_status` | non | `proposed` par défaut, puis `confirmed`, `declined` ou `cancelled` |
+| `created_at`, `updated_at` | `timestamptz` | non | |
+
+**Index** : `(mentorship_id, starts_at)` ; `(status, starts_at)` pour les rappels.
+
+### `mentoring_reminders`
+
+Rappels de la veille envoyés, au plus un par jour local et par personne.
+
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `user_id` | `uuid` | non | → `users.id`, `ON DELETE CASCADE` ; clé primaire avec `local_day` |
+| `local_day` | `date` | non | Jour d'envoi, dans le fuseau de la personne |
+| `sent_at` | `timestamptz` | non | |
+
+**Suppression de compte** : les liens de l'élève disparaissent avec devoirs, rendus et rendez-vous ; ceux du tuteur sont fermés et restent lisibles par l'élève.
+
+**Conservation** : un lien terminé est effacé 12 mois après sa fin, avec ses devoirs, ses rendus et ses rendez-vous (tâche nocturne du worker).
 
 ---
 

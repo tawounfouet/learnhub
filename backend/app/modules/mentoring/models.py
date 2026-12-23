@@ -1,11 +1,12 @@
 """Accompagnement (docs/DATA_MODEL.md, section « Accompagnement ») : lien tuteur-élève (mentorships),
-devoirs (assignments) et rendus (assignment_submissions)."""
+devoirs (assignments), rendus (assignment_submissions), rendez-vous (appointments) et rappels de la
+veille (mentoring_reminders)."""
 
 import uuid
 from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, func, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -34,6 +35,18 @@ class AssignmentStatus(StrEnum):
 class SubmissionDecision(StrEnum):
     APPROVED = "approved"
     CHANGES_REQUESTED = "changes_requested"
+
+
+class AppointmentStatus(StrEnum):
+    PROPOSED = "proposed"  # attend la réponse de l'autre personne
+    CONFIRMED = "confirmed"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"  # retiré, annulé, ou accompagnement terminé
+
+
+class MentoringSide(StrEnum):
+    TUTOR = "tutor"
+    LEARNER = "learner"
 
 
 class Mentorship(Base):
@@ -145,3 +158,42 @@ class AssignmentSubmission(Base):
             postgresql_where=text("reviewed_at IS NULL"),
         ),
     )
+
+
+class Appointment(Base):
+    """Rendez-vous proposé par l'une des deux personnes du lien, à confirmer par l'autre. Une
+    proposition restée sans réponse à l'heure du rendez-vous garde le statut `proposed`."""
+
+    __tablename__ = "appointments"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    mentorship_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mentorships.id", ondelete="CASCADE"))
+    proposed_by: Mapped[MentoringSide] = mapped_column(pg_enum(MentoringSide, "mentoring_side"))
+    title: Mapped[str] = mapped_column(Text)
+    starts_at: Mapped[datetime]
+    duration_minutes: Mapped[int] = mapped_column(Integer)
+    # Salle de visioconférence choisie par les participants : LearnHub n'en fournit pas.
+    meeting_url: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[AppointmentStatus] = mapped_column(
+        pg_enum(AppointmentStatus, "appointment_status"), server_default=AppointmentStatus.PROPOSED.value
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("char_length(title) BETWEEN 3 AND 120", name="title_length"),
+        CheckConstraint("duration_minutes BETWEEN 15 AND 180", name="duration_range"),
+        CheckConstraint("meeting_url IS NULL OR meeting_url LIKE 'https://%'", name="meeting_url_https"),
+        Index(None, "mentorship_id", "starts_at"),
+        Index(None, "status", "starts_at"),
+    )
+
+
+class MentoringReminder(Base):
+    """Rappels de la veille envoyés : au plus un par jour local et par personne."""
+
+    __tablename__ = "mentoring_reminders"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    local_day: Mapped[date] = mapped_column(primary_key=True)
+    sent_at: Mapped[datetime] = mapped_column(server_default=func.now())

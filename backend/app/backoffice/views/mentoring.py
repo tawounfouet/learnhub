@@ -1,12 +1,15 @@
 """Accompagnement (8.8) : états et dates seulement. Les échanges entre un tuteur et son élève (objectif,
-consignes, rendus, retours) ne s'affichent jamais."""
+consignes, rendus, retours, objet et lien des rendez-vous) ne s'affichent jamais."""
 
 from app.backoffice.views.base import ReadOnlyView, details_link, enum_filter, null_filter
 from app.modules.mentoring.models import (
+    Appointment,
+    AppointmentStatus,
     Assignment,
     AssignmentKind,
     AssignmentStatus,
     AssignmentSubmission,
+    MentoringSide,
     Mentorship,
     MentorshipStatus,
     SubmissionDecision,
@@ -151,4 +154,53 @@ class AssignmentSubmissionAdmin(ReadOnlyView, model=AssignmentSubmission):
             },
         ),
         null_filter(AssignmentSubmission.reviewed_at, "Corrigé", "Corrigé", "En attente"),
+    ]
+
+
+class AppointmentAdmin(ReadOnlyView, model=Appointment):
+    name = "Rendez-vous"
+    name_plural = "Rendez-vous"
+    icon = "fa-solid fa-calendar-check"
+    category = "Accompagnement"
+    secret_columns = ("title", "meeting_url")
+    column_list = [
+        Appointment.mentorship_id,
+        Appointment.proposed_by,
+        Appointment.status,
+        Appointment.starts_at,
+        Appointment.duration_minutes,
+        Appointment.created_at,
+    ]
+    column_labels = {
+        Appointment.mentorship_id: "Accompagnement",
+        Appointment.proposed_by: "Proposé par",
+        Appointment.status: "Statut",
+        Appointment.starts_at: "Début",
+        Appointment.duration_minutes: "Durée (min)",
+        Appointment.created_at: "Créé le",
+        Appointment.updated_at: "Modifié le",
+    }
+    column_formatters = {Appointment.mentorship_id: details_link("mentorship", "mentorship_id")}
+    column_formatters_detail = {
+        Appointment.mentorship_id: details_link("mentorship", "mentorship_id", full=True)
+    }
+    link_params = {"mentorship_id": Appointment.mentorship_id}
+    column_sortable_list = [Appointment.created_at, Appointment.starts_at]
+    column_default_sort = (Appointment.created_at, True)
+    column_filters = [
+        enum_filter(
+            Appointment.status,
+            "Statut",
+            {
+                AppointmentStatus.PROPOSED: "Proposé",
+                AppointmentStatus.CONFIRMED: "Confirmé",
+                AppointmentStatus.DECLINED: "Décliné",
+                AppointmentStatus.CANCELLED: "Annulé",
+            },
+        ),
+        enum_filter(
+            Appointment.proposed_by,
+            "Proposé par",
+            {MentoringSide.TUTOR: "Tuteur", MentoringSide.LEARNER: "Élève"},
+        ),
     ]

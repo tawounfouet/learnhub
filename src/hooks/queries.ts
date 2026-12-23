@@ -2,6 +2,7 @@ import { isLiveApi } from "@/lib/runtime";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api } from "@/data/backend";
 import type {
+  AppointmentInput,
   AssignmentInput,
   CourseBulkAction,
   LessonBulkAction,
@@ -16,6 +17,7 @@ import type {
   ReviewInput,
 } from "@/data/api";
 import type {
+  MentoringSide,
   NotificationPreferences,
   QuizAnswer,
   Role,
@@ -55,9 +57,10 @@ export const keys = {
   mentorships: (userId: string) => ["mentorships", userId] as QueryKey,
   myAssignments: (userId: string) => ["my-assignments", userId] as QueryKey,
   myAssignment: (userId: string, id: string) => ["my-assignment", userId, id] as QueryKey,
+  appointments: (userId: string, side: MentoringSide) => ["appointments", userId, side] as QueryKey,
   mentees: (userId: string) => ["mentees", userId] as QueryKey,
-  givenAssignments: (userId: string, mentorshipId: string) =>
-    ["given-assignments", userId, mentorshipId] as QueryKey,
+  givenAssignments: (userId: string, mentorshipId?: string) =>
+    ["given-assignments", userId, mentorshipId ?? "all"] as QueryKey,
   givenAssignment: (userId: string, id: string) => ["given-assignment", userId, id] as QueryKey,
   adminDashboard: ["admin-dashboard"] as QueryKey,
   adminUsers: ["admin-users"] as QueryKey,
@@ -472,7 +475,48 @@ export function useProposeMentorship() {
   );
 }
 
-export function useGivenAssignments(mentorshipId: string) {
+/** Rendez-vous des 30 derniers jours et à venir. */
+export function useAppointments(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useQuery({
+    queryKey: keys.appointments(userId, side),
+    queryFn: () => {
+      const from = new Date();
+      from.setHours(0, 0, 0, 0);
+      from.setDate(from.getDate() - 30);
+      return api.listAppointments(userId, side, from.toISOString());
+    },
+  });
+}
+
+export function useProposeAppointment(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { mentorshipId: string; input: AppointmentInput }) =>
+    api.proposeAppointment(userId, side, v.mentorshipId, v.input),
+  );
+}
+
+export function useAnswerAppointment(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { appointmentId: string; accepted: boolean }) =>
+    api.answerAppointment(userId, side, v.appointmentId, v.accepted),
+  );
+}
+
+export function useCancelAppointment(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useAppMutation((appointmentId: string) => api.cancelAppointment(userId, side, appointmentId));
+}
+
+export function useSetMeetingUrl(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { appointmentId: string; meetingUrl: string }) =>
+    api.setMeetingUrl(userId, side, v.appointmentId, v.meetingUrl),
+  );
+}
+
+/** Sans `mentorshipId` : devoirs de tous les élèves suivis. */
+export function useGivenAssignments(mentorshipId?: string) {
   const { userId } = useDemoSession();
   return useQuery({
     queryKey: keys.givenAssignments(userId, mentorshipId),

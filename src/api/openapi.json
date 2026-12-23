@@ -2905,6 +2905,276 @@
         }
       }
     },
+    "/api/v1/instructor/appointments": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Appointments As Tutor",
+        "description": "Rendez-vous dans l'ordre chronologique, à partir de `from`.",
+        "operationId": "list_appointments_as_tutor_api_v1_instructor_appointments_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/mentees/{mentorship_id}/appointments": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Propose Appointment As Tutor",
+        "operationId": "propose_appointment_as_tutor_api_v1_instructor_mentees__mentorship_id__appointments_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/appointments/{appointment_id}/answer": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Answer Appointment As Tutor",
+        "operationId": "answer_appointment_as_tutor_api_v1_instructor_appointments__appointment_id__answer_post",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentAnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/appointments/{appointment_id}/cancel": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Cancel Appointment As Tutor",
+        "operationId": "cancel_appointment_as_tutor_api_v1_instructor_appointments__appointment_id__cancel_post",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/appointments/{appointment_id}/meeting-url": {
+      "put": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Set Meeting Url As Tutor",
+        "operationId": "set_meeting_url_as_tutor_api_v1_instructor_appointments__appointment_id__meeting_url_put",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingUrlIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/mentorships": {
       "get": {
         "tags": [
@@ -3221,6 +3491,276 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/appointments": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Appointments As Learner",
+        "description": "Rendez-vous dans l'ordre chronologique, à partir de `from`.",
+        "operationId": "list_appointments_as_learner_api_v1_me_appointments_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/mentorships/{mentorship_id}/appointments": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Propose Appointment As Learner",
+        "operationId": "propose_appointment_as_learner_api_v1_me_mentorships__mentorship_id__appointments_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/appointments/{appointment_id}/answer": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Answer Appointment As Learner",
+        "operationId": "answer_appointment_as_learner_api_v1_me_appointments__appointment_id__answer_post",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentAnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/appointments/{appointment_id}/cancel": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Cancel Appointment As Learner",
+        "operationId": "cancel_appointment_as_learner_api_v1_me_appointments__appointment_id__cancel_post",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/appointments/{appointment_id}/meeting-url": {
+      "put": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Set Meeting Url As Learner",
+        "operationId": "set_meeting_url_as_learner_api_v1_me_appointments__appointment_id__meeting_url_put",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingUrlIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentOut"
                 }
               }
             }
@@ -5317,6 +5857,172 @@
         ],
         "title": "AdminUserPage"
       },
+      "AppointmentAnswerIn": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accepted"
+        ],
+        "title": "AppointmentAnswerIn"
+      },
+      "AppointmentIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "maximum": 180.0,
+            "minimum": 15.0,
+            "title": "Durationminutes",
+            "default": 30
+          },
+          "meetingUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meetingurl"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "startsAt"
+        ],
+        "title": "AppointmentIn"
+      },
+      "AppointmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mentorshipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mentorshipid"
+          },
+          "tutor": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "learner": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "proposedBy": {
+            "$ref": "#/components/schemas/MentoringSide"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "title": "Durationminutes"
+          },
+          "meetingUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meetingurl"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "mentorshipId",
+          "tutor",
+          "learner",
+          "proposedBy",
+          "title",
+          "startsAt",
+          "durationMinutes",
+          "meetingUrl",
+          "status",
+          "createdAt"
+        ],
+        "title": "AppointmentOut"
+      },
+      "AppointmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppointmentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "AppointmentPage"
+      },
+      "AppointmentStatus": {
+        "type": "string",
+        "enum": [
+          "proposed",
+          "confirmed",
+          "declined",
+          "cancelled"
+        ],
+        "title": "AppointmentStatus"
+      },
       "AssignmentCountsOut": {
         "properties": {
           "open": {
@@ -7214,6 +7920,59 @@
         ],
         "title": "ExportActivityOut"
       },
+      "ExportAppointmentOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Startsat"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "title": "Durationminutes"
+          },
+          "meetingUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meetingurl"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "proposedBy": {
+            "type": "string",
+            "title": "Proposedby"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "startsAt",
+          "durationMinutes",
+          "meetingUrl",
+          "status",
+          "proposedBy",
+          "createdAt"
+        ],
+        "title": "ExportAppointmentOut"
+      },
       "ExportAssignmentOut": {
         "properties": {
           "title": {
@@ -7457,6 +8216,13 @@
             },
             "type": "array",
             "title": "Assignments"
+          },
+          "appointments": {
+            "items": {
+              "$ref": "#/components/schemas/ExportAppointmentOut"
+            },
+            "type": "array",
+            "title": "Appointments"
           }
         },
         "additionalProperties": false,
@@ -7468,7 +8234,8 @@
           "createdAt",
           "acceptedAt",
           "endedAt",
-          "assignments"
+          "assignments",
+          "appointments"
         ],
         "title": "ExportMentorshipOut"
       },
@@ -8623,6 +9390,30 @@
         ],
         "title": "MeOut"
       },
+      "MeetingUrlIn": {
+        "properties": {
+          "meetingUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meetingurl"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meetingUrl"
+        ],
+        "title": "MeetingUrlIn",
+        "description": "`null` retire le lien."
+      },
       "MenteeCourseOut": {
         "properties": {
           "id": {
@@ -8746,6 +9537,14 @@
         ],
         "title": "MenteeOut",
         "description": "Lien vu par le tuteur. La progression se limite à ses propres cours."
+      },
+      "MentoringSide": {
+        "type": "string",
+        "enum": [
+          "tutor",
+          "learner"
+        ],
+        "title": "MentoringSide"
       },
       "MentorshipOut": {
         "properties": {

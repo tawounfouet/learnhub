@@ -202,6 +202,7 @@ async def test_worker_schedule_and_schema(db: AsyncSession) -> None:
     periodic = {task.task.name: task.cron for task in jobs.periodic_registry.periodic_tasks.values()}
     assert periodic == {
         "learning_reminders": "2 * * * *",
+        "mentoring_reminders": "4 * * * *",
         "publish_scheduled": "*/5 * * * *",
         "nightly_cleanup": "17 3 * * *",
     }

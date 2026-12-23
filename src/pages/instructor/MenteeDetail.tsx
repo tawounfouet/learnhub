@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { ListChecks, Plus } from "lucide-react";
+import { CalendarPlus, ListChecks, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PageHeader } from "@/components/common/PageHeader";
 import { QueryState } from "@/components/common/QueryState";
+import { ProposeAppointmentDialog } from "@/components/mentoring/AppointmentDialogs";
+import { AppointmentItem } from "@/components/mentoring/AppointmentItem";
 import { AssignmentGroup } from "@/components/mentoring/parts";
 import { Button } from "@/components/ui/button";
 import type { AssignmentView, MenteeView } from "@/data/api";
-import { byDueDate, fullName } from "@/domain/selectors";
-import { useEndMentorship, useGivenAssignments, useMentees } from "@/hooks/queries";
+import { appointmentEnd, byDueDate, fullName } from "@/domain/selectors";
+import { useAppointments, useEndMentorship, useGivenAssignments, useMentees } from "@/hooks/queries";
 import { errorMessage } from "@/lib/errors";
 import { NotFoundContent } from "@/pages/NotFound";
 import { AssignmentDialog } from "./AssignmentDialog";
@@ -35,6 +37,15 @@ export default function MenteeDetail() {
 function Mentee({ mentee }: { mentee: MenteeView }) {
   const name = fullName(mentee.learner);
   const assignments = useGivenAssignments(mentee.id);
+  const appointments = useAppointments("tutor");
+  const now = new Date();
+  const upcoming = (appointments.data ?? []).filter(
+    (a) =>
+      a.mentorshipId === mentee.id &&
+      (a.status === "proposed" || a.status === "confirmed") &&
+      appointmentEnd(a) > now,
+  );
+  const [meeting, setMeeting] = useState(false);
   const [creating, setCreating] = useState(false);
   const [ending, setEnding] = useState(false);
   const end = useEndMentorship("tutor");
@@ -52,6 +63,10 @@ function Mentee({ mentee }: { mentee: MenteeView }) {
             <Button variant="outline" onClick={() => setEnding(true)}>
               Mettre fin
             </Button>
+            <Button variant="outline" onClick={() => setMeeting(true)}>
+              <CalendarPlus aria-hidden="true" />
+              Proposer un rendez-vous
+            </Button>
             <Button onClick={() => setCreating(true)}>
               <Plus aria-hidden="true" />
               Nouveau devoir
@@ -59,6 +74,18 @@ function Mentee({ mentee }: { mentee: MenteeView }) {
           </>
         }
       />
+      {upcoming.length > 0 && (
+        <section aria-labelledby="appointments-title" className="mb-6">
+          <h2 id="appointments-title" className="mb-3 font-semibold text-foreground">
+            Prochains rendez-vous
+          </h2>
+          <ul className="card-flat divide-y divide-border">
+            {upcoming.map((a) => (
+              <AppointmentItem key={a.id} appointment={a} side="tutor" showDay />
+            ))}
+          </ul>
+        </section>
+      )}
       <QueryState query={assignments}>
         {(items) =>
           items.length === 0 ? (
@@ -89,6 +116,13 @@ function Mentee({ mentee }: { mentee: MenteeView }) {
         }
       </QueryState>
 
+      {meeting && (
+        <ProposeAppointmentDialog
+          side="tutor"
+          contacts={[{ mentorshipId: mentee.id, name }]}
+          onClose={() => setMeeting(false)}
+        />
+      )}
       {creating && (
         <AssignmentDialog
           mentorshipId={mentee.id}
@@ -101,7 +135,7 @@ function Mentee({ mentee }: { mentee: MenteeView }) {
         open={ending}
         onOpenChange={setEnding}
         title={`Mettre fin à l'accompagnement de ${name} ?`}
-        description="Vous n'aurez plus accès à ses devoirs. L'élève pourra encore les consulter pendant 12 mois."
+        description="Vous n'aurez plus accès à ses devoirs, et vos rendez-vous à venir seront annulés. L'élève pourra encore les consulter pendant 12 mois."
         confirmLabel="Mettre fin"
         destructive
         onConfirm={() =>

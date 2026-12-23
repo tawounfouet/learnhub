@@ -1,5 +1,6 @@
 import { certificateCode } from "@/domain/certificateCode";
 import type {
+  Appointment,
   ActivityEntry,
   Assignment,
   Certificate,
@@ -756,6 +757,57 @@ export function buildSeed(now: Date = new Date()): Db {
     ),
   ];
 
+  /** Créneau à heure ronde, `days` jours après aujourd'hui. */
+  const slot = (days: number, hours: number, minutes = 0) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hours, minutes);
+    return d.toISOString();
+  };
+  const meeting = (
+    a: Pick<Appointment, "id" | "mentorshipId" | "title" | "startsAt"> & Partial<Appointment>,
+  ): Appointment => ({
+    proposedBy: "tutor",
+    durationMinutes: 30,
+    status: "confirmed",
+    createdAt: slot(-6, 9),
+    ...a,
+  });
+  const appointments: Appointment[] = [
+    meeting({
+      id: "rv-debut",
+      mentorshipId: "mt-marie",
+      title: "Faire connaissance et fixer l'objectif",
+      startsAt: slot(-6, 18),
+      createdAt: slot(-9, 9),
+    }),
+    meeting({
+      id: "rv-point",
+      mentorshipId: "mt-marie",
+      title: "Point sur le nettoyage de données",
+      startsAt: slot(2, 18),
+      durationMinutes: 45,
+      meetingUrl: "https://visio.example.org/jean-et-marie",
+    }),
+    meeting({
+      id: "rv-projet",
+      mentorshipId: "mt-marie",
+      title: "Choisir un premier projet",
+      startsAt: slot(6, 12, 30),
+      status: "proposed",
+      createdAt: slot(-1, 9),
+    }),
+    ...learnersOfJean.slice(0, 1).map((u) =>
+      meeting({
+        id: "rv-graphique",
+        mentorshipId: `mt-${u.id}`,
+        title: "Relire mon graphique ensemble",
+        startsAt: slot(3, 17),
+        proposedBy: "learner",
+        status: "proposed",
+        createdAt: slot(-1, 20),
+      }),
+    ),
+  ];
+
   return {
     version: DB_VERSION,
     users,
@@ -772,5 +824,6 @@ export function buildSeed(now: Date = new Date()): Db {
     audit: [],
     mentorships,
     assignments,
+    appointments,
   };
 }

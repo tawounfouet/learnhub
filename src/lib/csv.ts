@@ -1,3 +1,5 @@
+import { downloadFile } from "./download";
+
 // Export CSV côté navigateur (séparateur « ; » et BOM UTF-8 pour Excel en français).
 
 function escapeCell(value: unknown): string {
@@ -10,13 +12,5 @@ export function toCsv(headers: string[], rows: unknown[][]): string {
 }
 
 export function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {
-  const blob = new Blob(["\ufeff", toCsv(headers, rows)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(filename, ["\ufeff", toCsv(headers, rows)], "text/csv;charset=utf-8");
 }

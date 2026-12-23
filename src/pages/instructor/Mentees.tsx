@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { QueryState } from "@/components/common/QueryState";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { MentoringTabs } from "@/components/mentoring/MentoringTabs";
 import { FormError } from "@/components/mentoring/parts";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,6 +50,7 @@ export default function Mentees() {
           </Button>
         }
       />
+      <MentoringTabs side="tutor" />
       <QueryState query={query}>
         {(mentees) => {
           const active = mentees.filter((m) => m.status === "active");

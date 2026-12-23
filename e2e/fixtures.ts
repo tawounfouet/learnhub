@@ -48,6 +48,7 @@ export const ROUTES: { role: Role; path: string; h1: RegExp }[] = [
   { role: "learner", path: "/courses/python-data-science/learn/python-data-science-m1-l5", h1: /Quiz/ },
   { role: "learner", path: "/courses/python-data-science/learn/python-data-science-m2-l3", h1: /FizzBuzz/ },
   { role: "learner", path: "/mentoring", h1: /Mon accompagnement/ },
+  { role: "learner", path: "/mentoring/agenda", h1: /Mon agenda/ },
   { role: "learner", path: "/mentoring/as-nettoyage", h1: /Nettoyer un fichier de ventes/ },
   { role: "learner", path: "/profile", h1: /Mon profil/ },
   { role: "learner", path: "/settings", h1: /Paramètres/ },
@@ -63,6 +64,7 @@ export const ROUTES: { role: Role; path: string; h1: RegExp }[] = [
   { role: "instructor", path: "/studio/courses/nlp-avance/edit", h1: /Modifier le cours/ },
   { role: "instructor", path: "/studio/students", h1: /Apprenants/ },
   { role: "instructor", path: "/studio/mentoring", h1: /Accompagnement/ },
+  { role: "instructor", path: "/studio/mentoring/agenda", h1: /Agenda/ },
   { role: "instructor", path: "/studio/mentoring/mt-marie", h1: /Marie Dupont/ },
   {
     role: "instructor",

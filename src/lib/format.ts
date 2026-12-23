@@ -87,6 +87,19 @@ export function formatDateTime(iso: string): string {
   return dateTimeFmt.format(new Date(iso));
 }
 
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
+const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" });
+
+/** « 09:30 », dans le fuseau du navigateur. */
+export function formatTime(date: Date): string {
+  return timeFmt.format(date);
+}
+
+/** « jeudi 24 décembre ». */
+export function formatWeekday(date: Date): string {
+  return weekdayFmt.format(date);
+}
+
 /** Valeur d'un champ `datetime-local` (heure locale du navigateur) ↔ ISO 8601 UTC. */
 export function toLocalInput(iso: string | null | undefined): string {
   if (!iso) return "";

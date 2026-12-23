@@ -60,12 +60,21 @@ export function notify(
   });
 }
 
+/** Fin d'un accompagnement : ses rendez-vous à venir sont annulés. */
+export function cancelUpcoming(db: Db, mentorshipId: string) {
+  const now = new Date().toISOString();
+  for (const a of db.appointments)
+    if (a.mentorshipId === mentorshipId && a.startsAt > now && a.status !== "declined")
+      a.status = "cancelled";
+}
+
 /** Changement de rôle : les accompagnements ouverts du compte se ferment, l'autre personne est prévenue. */
 export function closeMentorships(db: Db, userId: string) {
   for (const link of db.mentorships) {
     if (link.status === "ended" || (link.tutorId !== userId && link.learnerId !== userId)) continue;
     link.status = "ended";
     link.endedAt = new Date().toISOString();
+    cancelUpcoming(db, link.id);
     const toLearner = link.tutorId === userId;
     notify(
       db,

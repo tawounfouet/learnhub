@@ -12,6 +12,8 @@ from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.mentoring.models import (
+    Appointment,
+    AppointmentStatus,
     Assignment,
     AssignmentSubmission,
     Mentorship,
@@ -22,14 +24,31 @@ from app.modules.notifications.models import Notification, NotificationKind
 # Conservation après la fin du lien (docs/operations/GDPR_REGISTER.md, T8).
 RETENTION = timedelta(days=365)
 
+OPEN_APPOINTMENTS = (AppointmentStatus.PROPOSED, AppointmentStatus.CONFIRMED)
+
 CLOSED_MESSAGE = (
     "Un accompagnement a pris fin automatiquement : le compte de l'autre personne a changé de rôle "
     "ou a été supprimé."
 )
 
 
+async def cancel_upcoming(db: AsyncSession, link_ids: list[uuid.UUID], now: datetime) -> int:
+    """Fin d'un accompagnement : ses rendez-vous à venir sont annulés."""
+    result = await db.execute(
+        update(Appointment)
+        .where(
+            Appointment.mentorship_id.in_(link_ids),
+            Appointment.status.in_(OPEN_APPOINTMENTS),
+            Appointment.starts_at > now,
+        )
+        .values(status=AppointmentStatus.CANCELLED, updated_at=now)
+    )
+    return int(getattr(result, "rowcount", 0) or 0)
+
+
 async def close_links(db: AsyncSession, user_id: uuid.UUID, now: datetime | None = None) -> int:
     """Ferme les liens ouverts d'un compte, tuteur ou élève, et prévient l'autre personne."""
+    now = now or datetime.now(UTC)
     closed = (
         await db.execute(
             update(Mentorship)
@@ -37,11 +56,12 @@ async def close_links(db: AsyncSession, user_id: uuid.UUID, now: datetime | None
                 or_(Mentorship.tutor_id == user_id, Mentorship.learner_id == user_id),
                 Mentorship.status != MentorshipStatus.ENDED,
             )
-            .values(status=MentorshipStatus.ENDED, ended_at=now or datetime.now(UTC), ended_by=None)
-            .returning(Mentorship.tutor_id, Mentorship.learner_id)
+            .values(status=MentorshipStatus.ENDED, ended_at=now, ended_by=None)
+            .returning(Mentorship.id, Mentorship.tutor_id, Mentorship.learner_id)
         )
     ).all()
-    for tutor_id, learner_id in closed:
+    await cancel_upcoming(db, [link_id for link_id, _, _ in closed], now)
+    for _, tutor_id, learner_id in closed:
         to_learner = tutor_id == user_id
         db.add(
             Notification(
@@ -63,16 +83,16 @@ async def erase_user(db: AsyncSession, user_id: uuid.UUID, now: datetime | None 
 
 
 async def purge_ended(db: AsyncSession, now: datetime) -> int:
-    """Efface les liens terminés depuis plus de 12 mois, avec leurs devoirs et leurs rendus."""
+    """Efface les liens terminés depuis plus de 12 mois, avec leurs devoirs, rendus et rendez-vous."""
     result = await db.execute(delete(Mentorship).where(Mentorship.ended_at < now - RETENTION))
     return int(getattr(result, "rowcount", 0) or 0)
 
 
-ExportRow = tuple[Mentorship, list[tuple[Assignment, list[AssignmentSubmission]]]]
+ExportRow = tuple[Mentorship, list[tuple[Assignment, list[AssignmentSubmission]]], list[Appointment]]
 
 
 async def export_rows(db: AsyncSession, user_id: uuid.UUID) -> list[ExportRow]:
-    """Liens de la personne, avec leurs devoirs et leurs rendus (droit d'accès RGPD)."""
+    """Liens de la personne, avec leurs devoirs, rendus et rendez-vous (droit d'accès RGPD)."""
     links = list(
         await db.scalars(
             select(Mentorship)
@@ -98,4 +118,14 @@ async def export_rows(db: AsyncSession, user_id: uuid.UUID) -> list[ExportRow]:
         .order_by(AssignmentSubmission.created_at, AssignmentSubmission.id)
     ):
         submissions[submission.assignment_id].append(submission)
-    return [(link, [(a, submissions[a.id]) for a in assignments[link.id]]) for link in links]
+    appointments: dict[uuid.UUID, list[Appointment]] = defaultdict(list)
+    for appointment in await db.scalars(
+        select(Appointment)
+        .where(Appointment.mentorship_id.in_([link.id for link in links]))
+        .order_by(Appointment.starts_at, Appointment.id)
+    ):
+        appointments[appointment.mentorship_id].append(appointment)
+    return [
+        (link, [(a, submissions[a.id]) for a in assignments[link.id]], appointments[link.id])
+        for link in links
+    ]

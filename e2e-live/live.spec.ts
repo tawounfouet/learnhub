@@ -885,6 +885,24 @@ test("accompagnement : proposition acceptée, devoir rendu puis validé avec l'A
   await page.getByRole("button", { name: "Valider le travail" }).click();
   await expect(page.getByText("Terminé", { exact: true })).toBeVisible();
 
+  // Rendez-vous proposé par l'élève, confirmé par le tuteur, à la même heure des deux côtés.
+  await as(learner, "/mentoring/agenda");
+  await page.getByRole("button", { name: "Proposer un rendez-vous" }).click();
+  await page.getByLabel("Objet").fill(`Bilan de ${title}`);
+  const day = new Date(Date.now() + 9 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await page.getByLabel("Date et heure").fill(`${day}T10:00`);
+  await page.getByRole("button", { name: "Envoyer la proposition" }).click();
+  await expect(page.getByText("En attente de réponse")).toBeVisible();
+  await as(tutor, "/studio/mentoring/agenda");
+  await page.getByRole("button", { name: `Confirmer « Bilan de ${title} »` }).click();
+  const meeting = page.getByRole("listitem").filter({ hasText: `Bilan de ${title}` });
+  await expect(meeting.getByText("Confirmé", { exact: true })).toBeVisible();
+  await expect(meeting.getByText("10:00")).toBeVisible();
+  await page.getByRole("link", { name: "Suivi" }).click();
+  await mentee.click();
+  await expect(page.getByRole("region", { name: "Prochains rendez-vous" })).toBeVisible();
+  await page.getByRole("link", { name: title }).click();
+
   // Devoir supprimé : retour à la fiche de l'élève.
   await page.getByRole("link", { name: "Marie Dupont" }).click();
   await page.getByRole("button", { name: "Nouveau devoir" }).click();

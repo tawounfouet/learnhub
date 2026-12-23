@@ -1,4 +1,4 @@
-import type { Assignment, Course, Db, Enrollment, Lesson, Module, Payment, User } from "./types";
+import type { Appointment, Assignment, Course, Db, Enrollment, Lesson, Module, Payment, User } from "./types";
 
 // Fonctions pures : toutes les valeurs affichées sont dérivées ici à partir des données brutes.
 
@@ -391,6 +391,39 @@ export function isOverdue(assignment: Pick<Assignment, "dueOn" | "status">, now:
 /** Tri des devoirs : échéance la plus proche d'abord, sans échéance à la fin. */
 export function byDueDate(a: Pick<Assignment, "dueOn">, b: Pick<Assignment, "dueOn">): number {
   return (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999");
+}
+
+type AppointmentTiming = Pick<Appointment, "startsAt" | "durationMinutes">;
+
+export function appointmentEnd(a: AppointmentTiming): Date {
+  return new Date(new Date(a.startsAt).getTime() + a.durationMinutes * 60_000);
+}
+
+export type AppointmentState =
+  "to_answer" | "waiting" | "unanswered" | Exclude<Appointment["status"], "proposed">;
+
+/** Statut vu par une personne : une proposition attend sa réponse, celle de l'autre, ou a expiré. */
+export function appointmentState(
+  a: Pick<Appointment, "status" | "proposedBy" | "startsAt">,
+  side: Appointment["proposedBy"],
+  now: Date,
+): AppointmentState {
+  if (a.status !== "proposed") return a.status;
+  if (new Date(a.startsAt) <= now) return "unanswered";
+  return a.proposedBy === side ? "waiting" : "to_answer";
+}
+
+/** Semaines complètes (du lundi au dimanche) qui couvrent le mois de `month`. */
+export function monthGrid(month: Date): Date[][] {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  return Array.from({ length: Math.ceil((lead + days) / 7) }, (_, week) =>
+    Array.from(
+      { length: 7 },
+      (_, day) => new Date(month.getFullYear(), month.getMonth(), 1 - lead + week * 7 + day),
+    ),
+  );
 }
 
 export function fullName(user: Pick<User, "firstName" | "lastName">): string {

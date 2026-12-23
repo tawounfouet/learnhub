@@ -47,6 +47,8 @@ ADMIN = "camille.laurent@example.com"
 class Person:
     """Un navigateur par personne : cookies et jeton CSRF séparés."""
 
+    side = ""  # « tutor » ou « learner », renseigné par les tests des rendez-vous
+
     def __init__(self, client: httpx.AsyncClient, me: dict[str, Any]) -> None:
         self.client = client
         self.id = me["id"]

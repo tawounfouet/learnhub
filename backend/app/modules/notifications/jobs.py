@@ -1,7 +1,10 @@
 """Tâches planifiées des notifications, exécutées par le worker (`python -m app.scripts.worker`)."""
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
@@ -14,6 +17,7 @@ from app.modules.identity.service import purge_expired_credentials
 from app.modules.media.garbage import collect_garbage
 from app.modules.media.service import purge_pending
 from app.modules.mentoring.lifecycle import purge_ended as purge_ended_mentorships
+from app.modules.mentoring.reminders import send_mentoring_reminders
 from app.modules.notifications.reminders import send_learning_reminders
 from app.modules.notifications.service import Notifier, purge_old
 from app.modules.payments.service import purge_pending as purge_pending_payments
@@ -22,17 +26,23 @@ from app.modules.studio.lifecycle import publish_due, purge_trash
 log = logging.getLogger(__name__)
 
 
-async def run_learning_reminders(now: datetime) -> int:
+async def _run_notifying(
+    action: Callable[[AsyncSession, Notifier, datetime], Awaitable[int]], now: datetime, failure: str
+) -> int:
     """Une transaction ; les e-mails, enregistrés dans l'outbox, partent après la validation."""
     queue = TaskQueue()
     async with get_sessionmaker()() as db, db.begin():
-        sent = await send_learning_reminders(db, Notifier(db, queue, get_mailer()), now)
+        count = await action(db, Notifier(db, queue, get_mailer()), now)
     for func, args, kwargs in queue.take():
         try:
             await func(*args, **kwargs)
         except Exception:
-            log.error("Envoi immédiat d'un rappel en échec : le worker de l'outbox le reprendra.")
-    return sent
+            log.error("%s : le worker de l'outbox reprendra l'envoi.", failure)
+    return count
+
+
+async def run_learning_reminders(now: datetime) -> int:
+    return await _run_notifying(send_learning_reminders, now, "Envoi immédiat d'un rappel en échec")
 
 
 # Chaque heure (minute 2) : les rappels partent à 18 h dans le fuseau de chaque apprenant.
@@ -43,17 +53,21 @@ async def learning_reminders(timestamp: int) -> None:
     log.info("Rappels d'apprentissage envoyés : %s", sent)
 
 
+async def run_mentoring_reminders(now: datetime) -> int:
+    return await _run_notifying(send_mentoring_reminders, now, "Envoi immédiat d'un rappel en échec")
+
+
+# Chaque heure (minute 4) : rendez-vous et devoirs du lendemain, à 18 h dans le fuseau de chacun.
+@jobs.periodic(cron="4 * * * *")
+@jobs.task(name="mentoring_reminders", queue="periodic", queueing_lock="mentoring_reminders")
+async def mentoring_reminders(timestamp: int) -> None:
+    sent = await run_mentoring_reminders(datetime.fromtimestamp(timestamp, UTC))
+    log.info("Rappels d'accompagnement envoyés : %s", sent)
+
+
 async def run_publish_scheduled(now: datetime) -> int:
-    """Publie les cours planifiés arrivés à l'heure ; les e-mails partent après la validation."""
-    queue = TaskQueue()
-    async with get_sessionmaker()() as db, db.begin():
-        published = await publish_due(db, Notifier(db, queue, get_mailer()), now)
-    for func, args, kwargs in queue.take():
-        try:
-            await func(*args, **kwargs)
-        except Exception:
-            log.error("Envoi immédiat d'une notification de publication en échec : l'outbox la reprendra.")
-    return published
+    """Publie les cours planifiés arrivés à l'heure."""
+    return await _run_notifying(publish_due, now, "Envoi immédiat d'une notification de publication en échec")
 
 
 # Toutes les 5 minutes : cours planifiés (Studio, lot 3).

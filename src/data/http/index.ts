@@ -77,6 +77,13 @@ import {
   submitAssignment,
   checkAssignment,
 } from "./mentoring";
+import {
+  listAppointments,
+  proposeAppointment,
+  answerAppointment,
+  cancelAppointment,
+  setMeetingUrl,
+} from "./appointments";
 
 // Adaptateur HTTP : mêmes signatures que la couche de démo (`src/data/api.ts`), pour que les écrans
 // ne changent pas. Les fonctions dont l'API n'existe pas encore lèvent `NotAvailableError`.
@@ -1341,6 +1348,11 @@ const AVAILABLE = {
   getMyAssignment,
   submitAssignment,
   checkAssignment,
+  listAppointments,
+  proposeAppointment,
+  answerAppointment,
+  cancelAppointment,
+  setMeetingUrl,
 };
 
 // ---------- Studio : listes, actions groupées, recherche ----------

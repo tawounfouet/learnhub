@@ -20,6 +20,7 @@ import {
 } from "@/domain/selectors";
 import { mutate, newId, query } from "./mockDb";
 import {
+  cancelUpcoming,
   NotFoundError,
   notify,
   publicUser,
@@ -260,6 +261,7 @@ export function endMentorshipAsTutor(tutorId: string, mentorshipId: string): Pro
     if (link.status === "ended") return;
     const wasActive = link.status === "active";
     Object.assign(link, { status: "ended", endedAt: new Date().toISOString(), endedById: tutorId });
+    cancelUpcoming(db, link.id);
     if (wasActive)
       notify(
         db,
@@ -271,12 +273,17 @@ export function endMentorshipAsTutor(tutorId: string, mentorshipId: string): Pro
   });
 }
 
-export function listGivenAssignments(tutorId: string, mentorshipId: string): Promise<AssignmentView[]> {
+/** Devoirs donnés à un élève, ou à tous les élèves suivis. */
+export function listGivenAssignments(tutorId: string, mentorshipId?: string): Promise<AssignmentView[]> {
   return query((db) => {
-    const link = db.mentorships.find((m) => m.id === mentorshipId && m.tutorId === tutorId);
-    if (link?.status !== "active") return [];
+    const links = new Set(
+      db.mentorships
+        .filter((m) => m.tutorId === tutorId && m.status === "active")
+        .map((m) => m.id)
+        .filter((id) => !mentorshipId || id === mentorshipId),
+    );
     return db.assignments
-      .filter((a) => a.mentorshipId === mentorshipId)
+      .filter((a) => links.has(a.mentorshipId))
       .map((a) => assignmentView(db, a))
       .sort(newestFirst);
   });
@@ -425,6 +432,7 @@ export function endMentorshipAsLearner(learnerId: string, mentorshipId: string):
     if (link.status === "ended") return;
     const refused = link.status === "pending";
     Object.assign(link, { status: "ended", endedAt: new Date().toISOString(), endedById: learnerId });
+    cancelUpcoming(db, link.id);
     notify(
       db,
       link.tutorId,
