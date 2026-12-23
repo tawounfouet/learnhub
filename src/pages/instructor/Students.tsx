@@ -1,7 +1,18 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { useSearchText } from "@/hooks/use-search-text";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Mail, MoreHorizontal, Search, Users } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Download,
+  Handshake,
+  Mail,
+  MoreHorizontal,
+  Search,
+  Users,
+} from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -166,6 +177,14 @@ export default function Students() {
           <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
           Envoyer un message
         </DropdownMenuItem>
+        {row.user.role === "learner" && (
+          <DropdownMenuItem asChild>
+            <Link to={`/studio/mentoring?propose=${encodeURIComponent(row.user.id)}`}>
+              <Handshake className="mr-2 h-4 w-4" aria-hidden="true" />
+              Proposer un accompagnement
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <a href={`mailto:${row.user.email}`}>
             <Mail className="mr-2 h-4 w-4" aria-hidden="true" />

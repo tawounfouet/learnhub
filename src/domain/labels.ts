@@ -1,4 +1,4 @@
-import type { CourseLevel, CourseStatus, LessonType, Role, UserStatus } from "./types";
+import type { AssignmentStatus, CourseLevel, CourseStatus, LessonType, Role, UserStatus } from "./types";
 
 // Dictionnaire unique des libellés affichés. Aucun composant ne doit traduire une valeur métier lui-même.
 
@@ -32,6 +32,13 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   active: "Actif",
   suspended: "Suspendu",
+};
+
+export const ASSIGNMENT_STATUS_LABELS: Record<AssignmentStatus, string> = {
+  todo: "À faire",
+  submitted: "Rendu",
+  changes_requested: "À reprendre",
+  done: "Terminé",
 };
 
 export const LEVEL_ORDER: CourseLevel[] = ["beginner", "intermediate", "advanced"];

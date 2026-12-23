@@ -5,6 +5,7 @@ import {
   CreditCard,
   FileText,
   GraduationCap,
+  Handshake,
   HelpCircle,
   LayoutDashboard,
   LineChart,
@@ -40,6 +41,7 @@ export const NAV_GROUPS_BY_ROLE: Record<Role, NavGroup[]> = {
         { icon: BookOpen, label: "Mes cours", to: "/my-courses" },
         { icon: GraduationCap, label: "Catalogue", to: "/catalog" },
         { icon: Award, label: "Certificats", to: "/certificates" },
+        { icon: Handshake, label: "Accompagnement", to: "/mentoring" },
       ],
     },
   ],
@@ -56,6 +58,7 @@ export const NAV_GROUPS_BY_ROLE: Record<Role, NavGroup[]> = {
       label: "Suivi",
       items: [
         { icon: Users, label: "Apprenants", to: "/studio/students" },
+        { icon: Handshake, label: "Accompagnement", to: "/studio/mentoring" },
         { icon: LineChart, label: "Statistiques", to: "/studio/analytics" },
       ],
     },

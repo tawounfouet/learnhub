@@ -157,6 +157,7 @@ describe("notifications, préférences, certificats", () => {
       learningReminders: true,
       promotions: true,
       newsletter: false,
+      mentoring: true,
     });
     expect(u.preferences.promotions).toBe(true);
   });

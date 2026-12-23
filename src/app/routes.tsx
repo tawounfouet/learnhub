@@ -11,6 +11,8 @@ import { AuthGate, FullPageSpinner, GuestOnly, VisitorAllowed } from "@/session/
 const LearnerDashboard = lazy(() => import("@/pages/learner/Dashboard"));
 const MyCourses = lazy(() => import("@/pages/learner/MyCourses"));
 const Certificates = lazy(() => import("@/pages/learner/Certificates"));
+const Mentoring = lazy(() => import("@/pages/learner/Mentoring"));
+const MentoringAssignment = lazy(() => import("@/pages/learner/MentoringAssignment"));
 const CertificateView = lazy(() => import("@/pages/learner/CertificateView"));
 const Catalog = lazy(() => import("@/pages/Catalog"));
 const CourseDetail = lazy(() => import("@/pages/CourseDetail"));
@@ -27,6 +29,9 @@ const CourseEditor = lazy(() => import("@/pages/instructor/CourseEditor"));
 const LessonEditor = lazy(() => import("@/pages/studio/LessonEditor"));
 const LessonPreview = lazy(() => import("@/pages/studio/LessonPreview"));
 const Students = lazy(() => import("@/pages/instructor/Students"));
+const Mentees = lazy(() => import("@/pages/instructor/Mentees"));
+const MenteeDetail = lazy(() => import("@/pages/instructor/MenteeDetail"));
+const AssignmentReview = lazy(() => import("@/pages/instructor/AssignmentReview"));
 const Analytics = lazy(() => import("@/pages/instructor/Analytics"));
 const AdminUsers = lazy(() => import("@/pages/admin/Users"));
 const Moderation = lazy(() => import("@/pages/admin/Moderation"));
@@ -121,6 +126,8 @@ const pageRoutes: RouteObject[] = [
       { path: "my-courses", element: guard("learner", <MyCourses />) },
       { path: "certificates", element: guard("learner", <Certificates />) },
       { path: "certificates/:certificateId", element: <CertificateView /> },
+      { path: "mentoring", element: guard("learner", <Mentoring />) },
+      { path: "mentoring/:assignmentId", element: guard("learner", <MentoringAssignment />) },
       { path: "catalog", element: <Catalog /> },
       { path: "courses/:courseId", element: <CourseDetail /> },
       { path: "courses/:courseId/learn", element: <ResumeCourse /> },
@@ -135,6 +142,13 @@ const pageRoutes: RouteObject[] = [
       { path: "studio/lessons", element: guard(STUDIO, <StudioLessons />) },
       { path: "studio/lessons/:lessonId", element: guard(STUDIO, <LessonEditor />) },
       { path: "studio/students", element: guard("instructor", <Students />) },
+      // Un administrateur qui enseigne peut aussi accompagner (docs/adr/0011-tuteur-formateur-existant.md).
+      { path: "studio/mentoring", element: guard(STUDIO, <Mentees />) },
+      { path: "studio/mentoring/:mentorshipId", element: guard(STUDIO, <MenteeDetail />) },
+      {
+        path: "studio/mentoring/:mentorshipId/assignments/:assignmentId",
+        element: guard(STUDIO, <AssignmentReview />),
+      },
       { path: "studio/analytics", element: guard("instructor", <Analytics />) },
       { path: "studio/moderation", element: guard("admin", <Moderation />) },
       { path: "studio/users", element: guard("admin", <AdminUsers />) },

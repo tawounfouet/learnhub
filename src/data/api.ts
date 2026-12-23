@@ -59,46 +59,20 @@ import {
 } from "@/domain/selectors";
 import { gradeLocally } from "@/domain/quiz";
 import { mutate, newId, query } from "./mockDb";
+import {
+  closeMentorships,
+  NotFoundError,
+  publicUser,
+  requireUser,
+  ValidationError,
+  type PublicUser,
+} from "./mockHelpers";
 
 // Couche de services de la démo. Les pages n'accèdent aux données que par ces fonctions,
 // ce qui permettra de les remplacer par de vrais appels HTTP sans toucher à l'interface.
 
-export class NotFoundError extends Error {
-  constructor(what = "Ressource") {
-    super(`${what} introuvable.`);
-    this.name = "NotFoundError";
-  }
-}
-
-export class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ValidationError";
-  }
-}
-
-export type PublicUser = Pick<User, "id" | "firstName" | "lastName" | "role" | "bio" | "avatarDataUrl">;
-
-function publicUser(db: Db, id: string): PublicUser {
-  const u = db.users.find((x) => x.id === id);
-  if (!u) {
-    return { id, firstName: "Utilisateur", lastName: "supprimé", role: "learner", bio: "" };
-  }
-  return {
-    id: u.id,
-    firstName: u.firstName,
-    lastName: u.lastName,
-    role: u.role,
-    bio: u.bio,
-    avatarDataUrl: u.avatarDataUrl,
-  };
-}
-
-function requireUser(db: Db, id: string): User {
-  const u = db.users.find((x) => x.id === id);
-  if (!u) throw new NotFoundError("Utilisateur");
-  return u;
-}
+export { NotFoundError, ValidationError, type PublicUser } from "./mockHelpers";
+export * from "./mentoring";
 
 function requireCourse(db: Db, id: string): Course {
   const c = db.courses.find((x) => x.id === id);
@@ -1631,7 +1605,13 @@ export function createUser(input: NewUserInput) {
       bio: "",
       location: "",
       interests: [],
-      preferences: { courseUpdates: true, learningReminders: true, promotions: false, newsletter: false },
+      preferences: {
+        courseUpdates: true,
+        learningReminders: true,
+        mentoring: true,
+        promotions: false,
+        newsletter: false,
+      },
     };
     db.users.push(user);
     logAudit(db, "user.create", "user", user.id, { role: user.role });
@@ -1647,6 +1627,7 @@ export function setUserRole(userId: string, role: Role) {
       throw new ValidationError("Les comptes de démonstration ne peuvent pas changer de rôle.");
     const u = requireUser(db, userId);
     if (u.role !== role) logAudit(db, "user.role", "user", u.id, { before: u.role, after: role });
+    if (u.role !== role) closeMentorships(db, u.id);
     u.role = role;
     return u;
   });

@@ -69,6 +69,11 @@ export function formatDate(iso: string): string {
   return dateFmt.format(new Date(iso));
 }
 
+/** Jour sans heure (« AAAA-MM-JJ ») : lu à minuit local, sans décalage de fuseau. */
+export function formatDay(day: string): string {
+  return formatDate(`${day}T00:00`);
+}
+
 const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, {
   day: "numeric",
   month: "long",
