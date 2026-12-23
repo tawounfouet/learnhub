@@ -36,6 +36,7 @@ MESSAGE_MAX = 300
 EMAIL_PREFERENCES = {
     "courseUpdates": "Mises à jour des cours",
     "learningReminders": "Rappels d'apprentissage",
+    "mentoring": "Accompagnement",
 }
 
 

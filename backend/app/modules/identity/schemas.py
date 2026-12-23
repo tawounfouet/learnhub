@@ -86,6 +86,8 @@ class ProfilePatch(CamelModel):
 class PreferencesIn(CamelModel):
     course_updates: bool
     learning_reminders: bool
+    # Absent (front plus ancien) : inchangé.
+    mentoring: bool | None = None
     promotions: bool
     newsletter: bool
 
@@ -107,6 +109,7 @@ class CaptchaConfigOut(CamelModel):
 class PreferencesOut(CamelModel):
     course_updates: bool
     learning_reminders: bool
+    mentoring: bool
     promotions: bool
     newsletter: bool
 
@@ -215,6 +218,37 @@ class ExportNotificationOut(CamelModel):
     read: bool
 
 
+class ExportSubmissionOut(CamelModel):
+    created_at: datetime
+    # Texte et lien rendus : absents de l'export du tuteur, ils appartiennent à l'élève.
+    body: str | None = None
+    link: str | None = None
+    decision: str | None
+    feedback: str
+    reviewed_at: datetime | None
+
+
+class ExportAssignmentOut(CamelModel):
+    title: str
+    instructions: str
+    kind: str
+    status: str
+    due_on: date | None
+    created_at: datetime
+    done_at: datetime | None
+    submissions: list[ExportSubmissionOut]
+
+
+class ExportMentorshipOut(CamelModel):
+    role: Literal["tutor", "learner"]
+    goal: str
+    status: str
+    created_at: datetime
+    accepted_at: datetime | None
+    ended_at: datetime | None
+    assignments: list[ExportAssignmentOut]
+
+
 class ExportOut(CamelModel):
     """Droit d'accès RGPD."""
 
@@ -229,3 +263,4 @@ class ExportOut(CamelModel):
     reviews: list[ExportReviewOut] = []
     comments: list[ExportCommentOut] = []
     notifications: list[ExportNotificationOut] = []
+    mentorships: list[ExportMentorshipOut] = []

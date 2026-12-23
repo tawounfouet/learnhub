@@ -22,6 +22,7 @@ from app.modules.identity.service import (
     revoke_user_sessions,
 )
 from app.modules.learning.models import Enrollment, EnrollmentStatus
+from app.modules.mentoring.lifecycle import close_links
 from app.modules.notifications.outbox import enqueue_mail, process_outbox_batch
 
 PAGE_SIZE = 50
@@ -157,7 +158,18 @@ async def update_user(db: AsyncSession, admin: User, user_id: uuid.UUID, body: U
     if role_change and body.role is not None:
         before = user.role.value
         user.role = body.role
-        audit(db, admin.id, "user.role", "user", user.id, before=before, after=user.role.value)
+        # Tuteur et élève dépendent du rôle : tout changement ferme les accompagnements ouverts.
+        closed = await close_links(db, user.id)
+        audit(
+            db,
+            admin.id,
+            "user.role",
+            "user",
+            user.id,
+            before=before,
+            after=user.role.value,
+            closed_mentorships=closed or None,
+        )
     if suspend:
         user.status = UserStatus.SUSPENDED
         audit(db, admin.id, "user.suspend", "user", user.id)

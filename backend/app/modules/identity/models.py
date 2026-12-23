@@ -33,6 +33,7 @@ class EmailTokenPurpose(StrEnum):
 DEFAULT_PREFERENCES: dict[str, bool] = {
     "courseUpdates": True,
     "learningReminders": True,
+    "mentoring": True,
     "promotions": False,
     "newsletter": False,
 }

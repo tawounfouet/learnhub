@@ -23,6 +23,7 @@ from app.modules.identity.router import router as identity_router
 from app.modules.instructor.router import router as instructor_router
 from app.modules.learning.router import router as learning_router
 from app.modules.media.router import router as media_router
+from app.modules.mentoring.router import router as mentoring_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.payments.router import router as payments_router
 from app.modules.studio.router import router as studio_router
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(community_router, prefix=API_PREFIX)
     app.include_router(notifications_router, prefix=API_PREFIX)
     app.include_router(instructor_router, prefix=API_PREFIX)
+    app.include_router(mentoring_router, prefix=API_PREFIX)
     app.include_router(admin_router, prefix=API_PREFIX)
     app.include_router(media_router, prefix=API_PREFIX)
     app.include_router(payments_router, prefix=API_PREFIX)

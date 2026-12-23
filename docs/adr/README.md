@@ -14,6 +14,7 @@ Chaque décision d'architecture importante est consignée dans un fichier court 
 | [0008](./0008-pas-de-redis-ni-celery-en-v1.md) | Pas de Redis ni de Celery en v1 : file de tâches dans PostgreSQL | Accepté | 2026-12-08 |
 | [0009](./0009-deploiement-systemd-sans-docker-en-option.md) | Déploiement systemd sans Docker, en option (Docker par défaut) | Accepté | 2026-12-08 |
 | [0010](./0010-nginx-en-option-traefik-ecarte.md) | Nginx en option à côté de Caddy ; Traefik écarté | Accepté | 2026-12-08 |
+| [0011](./0011-tuteur-formateur-existant.md) | Le tuteur est un formateur existant, sans rôle nouveau | Accepté | 2026-12-23 |
 
 Statuts possibles : **Proposé**, **Accepté**, **Remplacé par NNNN**, **Abandonné**.
 

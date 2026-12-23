@@ -31,6 +31,7 @@ from app.main import app  # noqa: E402
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 TABLES = (
+    "assignment_submissions, assignments, mentorships, "
     "rate_limit_buckets, storage_garbage, audit_log, payments, notification_outbox, learning_reminders, "
     "notifications, comments, course_reviews, activity_daily, lesson_progress, certificates, enrollments, "
     "procrastinate_periodic_defers, procrastinate_jobs, resources, quiz_questions, lessons, modules, videos, "
