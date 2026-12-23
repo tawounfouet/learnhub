@@ -42,6 +42,11 @@ const PREFS: { key: keyof NotificationPreferences; title: string; description: s
     title: "Rappels d'apprentissage",
     description: "Un rappel quotidien pour garder votre série.",
   },
+  {
+    key: "mentoring",
+    title: "Accompagnement",
+    description: "Propositions d'accompagnement, devoirs et corrections.",
+  },
   { key: "promotions", title: "Offres et promotions", description: "Réductions sur les cours payants." },
   {
     key: "newsletter",
@@ -261,7 +266,7 @@ export default function Settings() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-muted-foreground">
                 Téléchargez une copie de vos données{"\u00a0"}: profil, préférences, inscriptions,
-                progression, certificats, avis, commentaires et notifications (fichier JSON).
+                progression, certificats, avis, commentaires, accompagnements et notifications (fichier JSON).
               </p>
               <Button variant="outline" onClick={() => void downloadMyData()}>
                 Télécharger mes données

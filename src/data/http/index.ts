@@ -30,7 +30,6 @@ import type {
   ModerationItem,
   MyCourse,
   ProfileInput,
-  PublicUser,
   ReviewInput,
   ReviewState,
   StudentRow,
@@ -59,6 +58,25 @@ import type { MoneyBreakdown } from "@/domain/selectors";
 import { NotAvailableError } from "@/lib/errors";
 import { dataUrlToBlob, extensionFor, uploadFile } from "./uploads";
 import { client, setCsrfToken, unwrap, type Schemas } from "./client";
+import {
+  toPublicUser,
+  listMentees,
+  proposeMentorship,
+  endMentorshipAsTutor,
+  listGivenAssignments,
+  getGivenAssignment,
+  createAssignment,
+  updateAssignment,
+  deleteAssignment,
+  reviewAssignment,
+  listMentorships,
+  acceptMentorship,
+  endMentorshipAsLearner,
+  listMyAssignments,
+  getMyAssignment,
+  submitAssignment,
+  checkAssignment,
+} from "./mentoring";
 
 // Adaptateur HTTP : mêmes signatures que la couche de démo (`src/data/api.ts`), pour que les écrans
 // ne changent pas. Les fonctions dont l'API n'existe pas encore lèvent `NotAvailableError`.
@@ -70,10 +88,6 @@ type ApiFunctions = {
 };
 
 // ---------- Conversions API → types du domaine ----------
-
-function toPublicUser(u: Schemas["PublicUserOut"]): PublicUser {
-  return { id: u.id, firstName: u.firstName, lastName: u.lastName, role: u.role, bio: u.bio };
-}
 
 function toCourse(c: Schemas["CourseOut"], moduleIds: string[] = []): Course {
   return {
@@ -1311,6 +1325,22 @@ const AVAILABLE = {
   trashCourse,
   restoreCourse,
   deleteCourse,
+  listMentees,
+  proposeMentorship,
+  endMentorshipAsTutor,
+  listGivenAssignments,
+  getGivenAssignment,
+  createAssignment,
+  updateAssignment,
+  deleteAssignment,
+  reviewAssignment,
+  listMentorships,
+  acceptMentorship,
+  endMentorshipAsLearner,
+  listMyAssignments,
+  getMyAssignment,
+  submitAssignment,
+  checkAssignment,
 };
 
 // ---------- Studio : listes, actions groupées, recherche ----------

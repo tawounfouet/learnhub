@@ -479,6 +479,8 @@ Lien entre un formateur (tuteur) et un apprenant (élève), devoirs et rendus. M
 
 **Suppression de compte** : ceux de l'élève disparaissent avec devoirs et rendus ; ceux du tuteur sont fermés et restent lisibles par l'élève.
 
+**Conservation** : un lien terminé est effacé 12 mois après sa fin, avec ses devoirs et ses rendus (tâche nocturne du worker).
+
 ---
 
 ## Argent et traçabilité

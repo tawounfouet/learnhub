@@ -26,6 +26,8 @@ export interface User {
 export interface NotificationPreferences {
   courseUpdates: boolean;
   learningReminders: boolean;
+  /** Accompagnement : propositions, devoirs, corrections. */
+  mentoring: boolean;
   promotions: boolean;
   newsletter: boolean;
 }
@@ -269,6 +271,56 @@ export interface Payment {
   refundedAt?: string;
 }
 
+// ---------- Accompagnement ----------
+
+/** `pending` : proposé par le tuteur ; `ended` : refusé, retiré ou terminé. */
+export type MentorshipStatus = "pending" | "active" | "ended";
+/** Travail à rendre, corrigé par le tuteur, ou simple case à cocher. */
+export type AssignmentKind = "work" | "check";
+export type AssignmentStatus = "todo" | "submitted" | "changes_requested" | "done";
+export type SubmissionDecision = "approved" | "changes_requested";
+
+/** Lien entre un formateur (tuteur) et un apprenant (élève). */
+export interface Mentorship {
+  id: string;
+  tutorId: string;
+  learnerId: string;
+  goal: string;
+  status: MentorshipStatus;
+  createdAt: string;
+  acceptedAt?: string;
+  endedAt?: string;
+  /** Absent : fermé automatiquement (changement de rôle). */
+  endedById?: string;
+}
+
+export interface Submission {
+  id: string;
+  body: string;
+  link?: string;
+  createdAt: string;
+  /** Absent tant que le travail n'est pas corrigé. */
+  decision?: SubmissionDecision;
+  feedback: string;
+  reviewedAt?: string;
+}
+
+export interface Assignment {
+  id: string;
+  mentorshipId: string;
+  courseId?: string;
+  lessonId?: string;
+  kind: AssignmentKind;
+  title: string;
+  instructions: string;
+  /** Jour local de l'élève (AAAA-MM-JJ), inclus. */
+  dueOn?: string;
+  status: AssignmentStatus;
+  createdAt: string;
+  /** Du plus ancien au plus récent : chaque reprise s'ajoute, rien n'est écrasé. */
+  submissions: Submission[];
+}
+
 export interface Db {
   version: number;
   users: User[];
@@ -283,4 +335,6 @@ export interface Db {
   activity: ActivityEntry[];
   payments: Payment[];
   audit: AuditEntry[];
+  mentorships: Mentorship[];
+  assignments: Assignment[];
 }

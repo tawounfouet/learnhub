@@ -1,4 +1,4 @@
-import type { Course, Db, Enrollment, Lesson, Module, Payment, User } from "./types";
+import type { Assignment, Course, Db, Enrollment, Lesson, Module, Payment, User } from "./types";
 
 // Fonctions pures : toutes les valeurs affichées sont dérivées ici à partir des données brutes.
 
@@ -380,6 +380,17 @@ export function monthlyNewUsers(db: Db, months: number, now: Date) {
     const key = monthKey(date);
     return { key, date, users: db.users.filter((u) => inMonth(u.joinedAt, key)).length };
   });
+}
+
+/** En retard dès le lendemain de l'échéance, tant que l'élève doit encore agir. */
+export function isOverdue(assignment: Pick<Assignment, "dueOn" | "status">, now: Date): boolean {
+  const open = assignment.status === "todo" || assignment.status === "changes_requested";
+  return open && assignment.dueOn !== undefined && assignment.dueOn < dayKey(now);
+}
+
+/** Tri des devoirs : échéance la plus proche d'abord, sans échéance à la fin. */
+export function byDueDate(a: Pick<Assignment, "dueOn">, b: Pick<Assignment, "dueOn">): number {
+  return (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999");
 }
 
 export function fullName(user: Pick<User, "firstName" | "lastName">): string {

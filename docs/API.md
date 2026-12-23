@@ -1086,6 +1086,7 @@ type AssignmentDetail = Assignment & { instructions: string;
 - `POST …/end` : refuse ou retire une proposition, ou termine le lien. Idempotent. Le tuteur perd alors l'accès aux devoirs ; l'élève les garde en lecture.
 - `GET /instructor/mentees` liste les liens ouverts ; `GET /me/mentorships` liste tous les liens, terminés compris.
 - Un changement de rôle ou la suppression du compte ferme les liens. La suppression du compte de l'élève efface aussi ses devoirs et ses rendus.
+- Un lien terminé est effacé 12 mois après sa fin, avec ses devoirs et ses rendus.
 
 ### Devoirs
 
@@ -1154,6 +1155,22 @@ Chaque réponse porte un en-tête `X-Request-ID`, repris de la requête s'il est
 | `listModerationCourses` | `GET /admin/moderation/courses` |
 | `moderateCourse` | `POST /admin/courses/{id}/moderation` |
 | `getAdminReports` | `GET /admin/reports` |
+| `listMentees` | `GET /instructor/mentees` |
+| `proposeMentorship` | `POST /instructor/mentees` |
+| `endMentorshipAsTutor` | `POST /instructor/mentees/{id}/end` |
+| `listGivenAssignments` | `GET /instructor/assignments` |
+| `getGivenAssignment` | `GET /instructor/assignments/{id}` |
+| `createAssignment` | `POST /instructor/mentees/{id}/assignments` |
+| `updateAssignment` | `PATCH /instructor/assignments/{id}` |
+| `deleteAssignment` | `DELETE /instructor/assignments/{id}` |
+| `reviewAssignment` | `POST /instructor/assignments/{id}/review` |
+| `listMentorships` | `GET /me/mentorships` |
+| `acceptMentorship` | `POST /me/mentorships/{id}/accept` |
+| `endMentorshipAsLearner` | `POST /me/mentorships/{id}/end` |
+| `listMyAssignments` | `GET /me/assignments` |
+| `getMyAssignment` | `GET /me/assignments/{id}` |
+| `submitAssignment` | `POST /me/assignments/{id}/submissions` |
+| `checkAssignment` | `PUT /me/assignments/{id}/completion` |
 
 ## Vérifications automatiques
 

@@ -830,6 +830,77 @@ test("formateur : liste des apprenants et message reçu par l'apprenant", async 
   await expect(page.getByText(text)).toBeVisible();
 });
 
+test("accompagnement : proposition acceptée, devoir rendu puis validé avec l'API réelle", async ({
+  page,
+}) => {
+  test.skip(!SEED_PASSWORD, "LH_SEED_PASSWORD est requis");
+  const as = async (email: string, path: string) => {
+    await page.context().clearCookies();
+    await login(page, email, SEED_PASSWORD);
+    await page.goto(path);
+  };
+  const [tutor, learner] = ["jean.martin@example.com", "marie.dupont@example.com"];
+  const title = `Devoir ${Date.now()}`;
+
+  await login(page, learner, SEED_PASSWORD);
+  await page.goto("/courses/python-data-science");
+  const enrollButton = page.getByRole("button", { name: "S'inscrire gratuitement" });
+  const startLink = page.getByRole("link", { name: /Commencer le cours|Reprendre le cours|Revoir le cours/ });
+  await expect(enrollButton.or(startLink)).toBeVisible();
+  if (await enrollButton.isVisible()) await enrollButton.click();
+  await expect(startLink).toBeVisible();
+
+  await as(tutor, "/studio/mentoring");
+  const mentee = page.getByRole("link", { name: "Marie Dupont" });
+  await expect(page.getByRole("heading", { level: 1, name: "Accompagnement" })).toBeVisible();
+  await page.getByRole("button", { name: "Proposer un accompagnement" }).click();
+  await page.getByRole("combobox", { name: "Apprenant" }).click();
+  await page.getByRole("option", { name: "Marie Dupont" }).click();
+  await page.getByRole("button", { name: "Envoyer la proposition" }).click();
+  await expect(page.getByText("Proposition envoyée")).toBeVisible();
+
+  await as(learner, "/mentoring");
+  await page.getByRole("button", { name: "Accepter" }).click();
+  await page.getByLabel("J'ai 18 ans ou plus").check();
+  await page.getByRole("dialog").getByRole("button", { name: "Accepter" }).click();
+  await expect(page.getByText("Accompagnement accepté")).toBeVisible();
+
+  await as(tutor, "/studio/mentoring");
+  await mentee.click();
+  await page.getByRole("button", { name: "Nouveau devoir" }).click();
+  await page.getByLabel("Titre").fill(title);
+  await page.getByRole("button", { name: "Envoyer le devoir" }).click();
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+
+  await as(learner, "/mentoring");
+  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("textbox", { name: "Votre travail" }).fill("Voici mon travail.");
+  await page.getByRole("button", { name: "Rendre", exact: true }).click();
+  await expect(page.getByText(/Travail rendu\. Vous recevrez/)).toBeVisible();
+
+  await as(tutor, "/studio/mentoring");
+  await mentee.click();
+  await page.getByRole("link", { name: title }).click();
+  await expect(page.getByText("Voici mon travail.")).toBeVisible();
+  await page.getByRole("button", { name: "Valider le travail" }).click();
+  await expect(page.getByText("Terminé", { exact: true })).toBeVisible();
+
+  // Devoir supprimé : retour à la fiche de l'élève.
+  await page.getByRole("link", { name: "Marie Dupont" }).click();
+  await page.getByRole("button", { name: "Nouveau devoir" }).click();
+  await page.getByLabel("Titre").fill(`${title} bis`);
+  await page.getByRole("button", { name: "Envoyer le devoir" }).click();
+  await page.getByRole("link", { name: `${title} bis` }).click();
+  await page.getByRole("button", { name: "Supprimer" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("button", { name: "Nouveau devoir" })).toBeVisible();
+
+  // Fin par le tuteur : le parcours peut être rejoué sans attendre 30 jours.
+  await page.getByRole("button", { name: "Mettre fin" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Mettre fin" }).click();
+  await expect(page).toHaveURL(/\/studio\/mentoring$/);
+});
+
 // Image PNG 1×1 et en-tête MP4 minimal : le serveur vérifie le type réel des fichiers déposés.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",

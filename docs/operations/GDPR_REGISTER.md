@@ -98,7 +98,7 @@
 | Personnes | Apprenants adultes (majorité attestée à l'acceptation), formateurs |
 | Données | Objectif, consignes, échéances, textes et liens rendus, corrections, dates. Le tuteur voit la progression dans ses propres cours seulement. Champs libres : ne pas y demander de données sensibles |
 | Destinataires | Les deux personnes du lien ; le tuteur perd l'accès dès la fin. Le back-office n'affiche que les états et les dates |
-| Conservation | Accompagnement en cours, puis 12 mois après sa fin (durée proposée, purge à mettre en place, § Écarts). Suppression du compte de l'élève : effacement immédiat. Suppression de celui du tuteur : l'élève garde son travail |
+| Conservation | Accompagnement en cours, puis 12 mois après sa fin (purge nocturne). Suppression du compte de l'élève : effacement immédiat. Suppression de celui du tuteur : l'élève garde son travail |
 | Tables | `mentorships`, `assignments`, `assignment_submissions` |
 
 ## Sous-traitants
@@ -144,7 +144,7 @@ Voir `docs/SECURITY.md` (revue OWASP ASVS niveau 2) : chiffrement en transit, mo
 | Sessions et liens d'e-mail périmés jamais supprimés | Purge nocturne (30 et 7 jours) | Fait |
 | Journal d'audit : 12 mois annoncés, aucune purge | Purge par le propriétaire de la base (le rôle applicatif ne peut pas supprimer) | À faire |
 | Comptes inactifs | Décider d'une durée, avertir par e-mail, puis anonymiser | À décider |
-| Accompagnements terminés : 12 mois proposés, aucune purge | Valider la durée, puis ajouter la purge nocturne | À décider |
+| Accompagnements terminés | Purge nocturne 12 mois après la fin | Fait |
 | Accompagnement de mineurs | Exclu (majorité déclarée, non vérifiée). Accord parental et cadre dédié requis avant toute ouverture | À décider |
 | Minutes par jour | Décider d'une durée de conservation | À décider |
 | Contrats de sous-traitance et transferts | Signer ou accepter les DPA, vérifier les garanties | À faire avant la production |

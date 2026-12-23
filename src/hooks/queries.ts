@@ -2,6 +2,7 @@ import { isLiveApi } from "@/lib/runtime";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api } from "@/data/backend";
 import type {
+  AssignmentInput,
   CourseBulkAction,
   LessonBulkAction,
   StudioCourseQuery,
@@ -14,7 +15,13 @@ import type {
   ProfileInput,
   ReviewInput,
 } from "@/data/api";
-import type { NotificationPreferences, QuizAnswer, Role, UserStatus } from "@/domain/types";
+import type {
+  NotificationPreferences,
+  QuizAnswer,
+  Role,
+  SubmissionDecision,
+  UserStatus,
+} from "@/domain/types";
 import { useDemoSession } from "@/session/DemoSession";
 
 // Hooks React Query : seul point d'accès des pages aux données.
@@ -45,6 +52,13 @@ export const keys = {
   studioCourses: (userId: string, q: StudioCourseQuery) => ["studio-courses", userId, q] as QueryKey,
   studioLessons: (userId: string, q: StudioLessonQuery) => ["studio-lessons", userId, q] as QueryKey,
   studioSearch: (userId: string, term: string) => ["studio-search", userId, term] as QueryKey,
+  mentorships: (userId: string) => ["mentorships", userId] as QueryKey,
+  myAssignments: (userId: string) => ["my-assignments", userId] as QueryKey,
+  myAssignment: (userId: string, id: string) => ["my-assignment", userId, id] as QueryKey,
+  mentees: (userId: string) => ["mentees", userId] as QueryKey,
+  givenAssignments: (userId: string, mentorshipId: string) =>
+    ["given-assignments", userId, mentorshipId] as QueryKey,
+  givenAssignment: (userId: string, id: string) => ["given-assignment", userId, id] as QueryKey,
   adminDashboard: ["admin-dashboard"] as QueryKey,
   adminUsers: ["admin-users"] as QueryKey,
   moderation: ["moderation"] as QueryKey,
@@ -392,6 +406,115 @@ export function useArchiveCourse() {
   const { userId } = useDemoSession();
   return useAppMutation((v: { courseId: string; archived: boolean }) =>
     api.setCourseArchived(userId, v.courseId, v.archived),
+  );
+}
+
+// ---------- Accompagnement ----------
+
+export function useMentorships() {
+  const { userId } = useDemoSession();
+  return useQuery({ queryKey: keys.mentorships(userId), queryFn: () => api.listMentorships(userId) });
+}
+
+export function useMyAssignments() {
+  const { userId } = useDemoSession();
+  return useQuery({ queryKey: keys.myAssignments(userId), queryFn: () => api.listMyAssignments(userId) });
+}
+
+export function useMyAssignment(assignmentId: string) {
+  const { userId } = useDemoSession();
+  return useQuery({
+    queryKey: keys.myAssignment(userId, assignmentId),
+    queryFn: () => api.getMyAssignment(userId, assignmentId),
+  });
+}
+
+export function useAcceptMentorship() {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { mentorshipId: string; adultConfirmed: boolean }) =>
+    api.acceptMentorship(userId, v.mentorshipId, v.adultConfirmed),
+  );
+}
+
+/** Refus d'une proposition ou fin de l'accompagnement, par l'élève ou par le tuteur. */
+export function useEndMentorship(side: "tutor" | "learner") {
+  const { userId } = useDemoSession();
+  return useAppMutation((mentorshipId: string) =>
+    side === "tutor"
+      ? api.endMentorshipAsTutor(userId, mentorshipId)
+      : api.endMentorshipAsLearner(userId, mentorshipId),
+  );
+}
+
+export function useSubmitAssignment() {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { assignmentId: string; body: string; link: string }) =>
+    api.submitAssignment(userId, v.assignmentId, v.body, v.link),
+  );
+}
+
+export function useCheckAssignment() {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { assignmentId: string; completed: boolean }) =>
+    api.checkAssignment(userId, v.assignmentId, v.completed),
+  );
+}
+
+export function useMentees() {
+  const { userId } = useDemoSession();
+  return useQuery({ queryKey: keys.mentees(userId), queryFn: () => api.listMentees(userId) });
+}
+
+export function useProposeMentorship() {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { learnerId: string; goal: string }) =>
+    api.proposeMentorship(userId, v.learnerId, v.goal),
+  );
+}
+
+export function useGivenAssignments(mentorshipId: string) {
+  const { userId } = useDemoSession();
+  return useQuery({
+    queryKey: keys.givenAssignments(userId, mentorshipId),
+    queryFn: () => api.listGivenAssignments(userId, mentorshipId),
+  });
+}
+
+export function useGivenAssignment(assignmentId: string) {
+  const { userId } = useDemoSession();
+  return useQuery({
+    queryKey: keys.givenAssignment(userId, assignmentId),
+    queryFn: () => api.getGivenAssignment(userId, assignmentId),
+  });
+}
+
+/** Crée un devoir, ou modifie celui dont l'identifiant est donné. */
+export function useSaveAssignment(mentorshipId: string) {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { assignmentId?: string; input: AssignmentInput }) =>
+    v.assignmentId
+      ? api.updateAssignment(userId, v.assignmentId, v.input)
+      : api.createAssignment(userId, mentorshipId, v.input),
+  );
+}
+
+/** Tout est rafraîchi sauf le devoir supprimé, qui répondrait « introuvable » avant le changement de page. */
+export function useDeleteAssignment() {
+  const { userId } = useDemoSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (assignmentId: string) => api.deleteAssignment(userId, assignmentId),
+    onSuccess: (_, assignmentId) =>
+      qc.invalidateQueries({
+        predicate: (q) => !(q.queryKey[0] === "given-assignment" && q.queryKey[2] === assignmentId),
+      }),
+  });
+}
+
+export function useReviewAssignment() {
+  const { userId } = useDemoSession();
+  return useAppMutation((v: { assignmentId: string; decision: SubmissionDecision; feedback: string }) =>
+    api.reviewAssignment(userId, v.assignmentId, v.decision, v.feedback),
   );
 }
 

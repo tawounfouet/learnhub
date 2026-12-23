@@ -1,6 +1,7 @@
 import { certificateCode } from "@/domain/certificateCode";
 import type {
   ActivityEntry,
+  Assignment,
   Certificate,
   Comment,
   ContentBlock,
@@ -8,6 +9,7 @@ import type {
   Db,
   Enrollment,
   Lesson,
+  Mentorship,
   Module,
   Notification,
   Payment,
@@ -34,7 +36,13 @@ function mulberry32(seed: number) {
 
 const DAY = 24 * 3600 * 1000;
 
-const DEFAULT_PREFS = { courseUpdates: true, learningReminders: true, promotions: false, newsletter: true };
+const DEFAULT_PREFS = {
+  courseUpdates: true,
+  learningReminders: true,
+  mentoring: true,
+  promotions: false,
+  newsletter: true,
+};
 
 const FIRST_NAMES = [
   "Lucas",
@@ -625,6 +633,129 @@ export function buildSeed(now: Date = new Date()): Db {
     },
   ];
 
+  // ---------- Accompagnement : Jean suit Marie et d'autres inscrits, Anne propose le sien à Marie ----------
+  const learnersOfJean = synthetic.filter(
+    (u) =>
+      u.status === "active" &&
+      enrollments.some(
+        (e) => e.userId === u.id && ["python-data-science", "ml-fondamentaux"].includes(e.courseId),
+      ),
+  );
+  const link = (id: string, tutorId: string, learnerId: string, goal: string, days: number, active = true) =>
+    ({
+      id,
+      tutorId,
+      learnerId,
+      goal,
+      status: active ? "active" : "pending",
+      createdAt: ago(days, 9).toISOString(),
+      acceptedAt: active ? ago(days - 1, 12).toISOString() : undefined,
+    }) satisfies Mentorship;
+  const mentorships: Mentorship[] = [
+    link("mt-marie", "u-jean", "u-marie", "Être à l'aise avec Python pour décrocher un stage en data", 21),
+    link("mt-anne", "u-anne", "u-marie", "Préparer une première certification en sécurité", 1, false),
+    ...learnersOfJean
+      .slice(0, 2)
+      .map((u, i) =>
+        link(
+          `mt-${u.id}`,
+          "u-jean",
+          u.id,
+          ["Finir le cours avant l'été", "Reprendre les bases"][i],
+          14 - i * 5,
+        ),
+      ),
+    ...learnersOfJean
+      .slice(2, 3)
+      .map((u) => link(`mt-${u.id}`, "u-jean", u.id, "Construire un premier projet", 2, false)),
+  ];
+  const task = (a: Partial<Assignment> & Pick<Assignment, "id" | "mentorshipId" | "title">): Assignment => ({
+    kind: "work",
+    instructions: "",
+    status: "todo",
+    createdAt: ago(5, 10).toISOString(),
+    submissions: [],
+    ...a,
+  });
+  const assignments: Assignment[] = [
+    task({
+      id: "as-fizzbuzz",
+      mentorshipId: "mt-marie",
+      courseId: "python-data-science",
+      lessonId: "python-data-science-m2-l3",
+      title: "FizzBuzz, version fonction",
+      instructions:
+        "Reprenez l'exercice de la leçon et rangez votre code dans une fonction.\nExpliquez en deux phrases ce que cela change.",
+      dueOn: dayKey(ago(-3)),
+      createdAt: ago(1, 10).toISOString(),
+    }),
+    task({
+      id: "as-nettoyage",
+      mentorshipId: "mt-marie",
+      courseId: "python-data-science",
+      title: "Nettoyer un fichier de ventes",
+      instructions: "Supprimez les lignes vides et les doublons, puis comptez les ventes par mois.",
+      status: "changes_requested",
+      dueOn: dayKey(ago(1)),
+      createdAt: ago(8, 10).toISOString(),
+      submissions: [
+        {
+          id: "sb-1",
+          body: "J'ai supprimé les lignes vides avec dropna(), et j'obtiens 214 ventes sur l'année.",
+          createdAt: ago(4, 18).toISOString(),
+          decision: "changes_requested",
+          feedback: "Bon début ! Il reste des doublons : regardez du côté de drop_duplicates().",
+          reviewedAt: ago(3, 9).toISOString(),
+        },
+      ],
+    }),
+    task({
+      id: "as-lecture",
+      mentorshipId: "mt-marie",
+      kind: "check",
+      title: "Relire vos notes sur les boucles",
+      createdAt: ago(2, 10).toISOString(),
+    }),
+    task({
+      id: "as-variables",
+      mentorshipId: "mt-marie",
+      courseId: "python-data-science",
+      title: "Présenter les types de variables",
+      instructions: "Un exemple par type, avec vos mots.",
+      status: "done",
+      dueOn: dayKey(ago(12)),
+      createdAt: ago(18, 10).toISOString(),
+      submissions: [
+        {
+          id: "sb-2",
+          body: "Entier : 3, décimal : 3.5, texte : « trois », booléen : vrai ou faux.",
+          createdAt: ago(14, 19).toISOString(),
+          decision: "approved",
+          feedback: "Très clair, bravo.",
+          reviewedAt: ago(13, 9).toISOString(),
+        },
+      ],
+    }),
+    ...learnersOfJean.slice(0, 1).map((u) =>
+      task({
+        id: "as-graphique",
+        mentorshipId: `mt-${u.id}`,
+        title: "Tracer un premier graphique",
+        instructions: "Choisissez un jeu de données qui vous plaît.",
+        status: "submitted",
+        dueOn: dayKey(ago(-1)),
+        submissions: [
+          {
+            id: "sb-3",
+            body: "Voici l'évolution des températures de ma ville sur dix ans, avec une courbe par saison.",
+            createdAt: ago(1, 20).toISOString(),
+            feedback: "",
+          },
+        ],
+      }),
+    ),
+  ];
+
   return {
     version: DB_VERSION,
     users,
@@ -639,5 +770,7 @@ export function buildSeed(now: Date = new Date()): Db {
     activity,
     payments,
     audit: [],
+    mentorships,
+    assignments,
   };
 }
