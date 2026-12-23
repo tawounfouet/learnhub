@@ -172,6 +172,31 @@ async def list_messages(
 # ---------- Écriture ----------
 
 
+async def _should_email(
+    db: AsyncSession, link: Mentorship, side: MentoringSide, read_at: datetime | None, now: datetime
+) -> bool:
+    """Un e-mail au plus pour les messages non lus, et aucun pendant un échange suivi.
+
+    Un message part par e-mail s'il suit `EMAIL_QUIET` sans message de son auteur, à moins qu'un
+    message encore non lu soit déjà parti ainsi."""
+    sent = select(MentorshipMessage.created_at).where(
+        MentorshipMessage.mentorship_id == link.id, MentorshipMessage.sender == side
+    )
+    unread, before = sent, None
+    if read_at is not None:
+        unread = sent.where(MentorshipMessage.created_at > read_at)
+        before = await db.scalar(
+            sent.where(MentorshipMessage.created_at <= read_at)
+            .order_by(MentorshipMessage.created_at.desc())
+            .limit(1)
+        )
+    for moment in [*await db.scalars(unread.order_by(MentorshipMessage.created_at)), now]:
+        if before is None or before < moment - EMAIL_QUIET:
+            return bool(moment == now)
+        before = moment
+    return False
+
+
 async def send(
     db: AsyncSession, user: User, side: MentoringSide, link_id: uuid.UUID, body: str, notifier: Notifier
 ) -> MessageOut:
@@ -192,18 +217,19 @@ async def send(
         )
     )
     now = datetime.now(UTC)
+    by_email = await _should_email(db, link, side, read_at, now)
     message = MentorshipMessage(id=new_id(), mentorship_id=link.id, sender=side, body=body, created_at=now)
     db.add(message)
     await db.flush()
     # Un seul avis tant que l'autre n'a pas lu, sans le texte du message.
-    if previous is None or (read_at is not None and previous <= read_at):
+    if by_email or previous is None or (read_at is not None and previous <= read_at):
         await notifier.send(
             await db.get_one(User, other_id),
             kind=NotificationKind.INFO,
             title=NEW_MESSAGE,
             message=f"{full_name(user)} vous a écrit.",
             link=conversation_link(_other(side), link.id),
-            email="mentoring" if previous is None or previous < now - EMAIL_QUIET else None,
+            email="mentoring" if by_email else None,
         )
     return _out(message, side, False)
 

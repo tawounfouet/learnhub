@@ -605,7 +605,7 @@ Réponse 200 : `Page<{ id: string; kind: "info" | "success" | "warning"; title: 
 | Rendez-vous proposé, confirmé, décliné ou annulé | l'autre personne | `mentoring` |
 | Lien de visio modifié ou retiré | l'autre personne | non |
 | Rendez-vous et devoirs du lendemain (la veille à 18 h) | chaque personne concernée | `mentoring` |
-| Nouveau message d'accompagnement (un seul avis avant lecture, sans le texte) | l'autre personne | `mentoring`, sauf si l'auteur a déjà écrit dans les 15 dernières minutes |
+| Nouveau message d'accompagnement (un seul avis avant lecture, sans le texte) | l'autre personne | `mentoring`, un seul pour les messages non lus, aucun si l'auteur a déjà écrit dans les 15 dernières minutes |
 | Message signalé | les administrateurs actifs | non |
 | Signalement traité ; message retiré par la modération | la personne qui a signalé ; l'auteur | non |
 | Proposition acceptée ou refusée, accompagnement terminé | l'autre personne | non |

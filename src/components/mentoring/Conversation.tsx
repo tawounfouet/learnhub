@@ -65,9 +65,14 @@ export function Conversation({
     if (box) box.scrollTop = box.scrollHeight;
   }, [lastId]);
 
+  // Lu dès l'affichage : le compteur de non lus, relu moins souvent, peut être en retard sur le fil.
+  const lastReceivedId = messages.filter((m) => m.sender !== side && !m.removedBy).at(-1)?.id;
+  const seen = useRef<string>(undefined);
   useEffect(() => {
-    if (lastId && c.unreadCount > 0) markRead({ mentorshipId: c.mentorshipId, messageId: lastId });
-  }, [lastId, c.unreadCount, c.mentorshipId, markRead]);
+    if (!lastReceivedId || (seen.current === lastReceivedId && c.unreadCount === 0)) return;
+    seen.current = lastReceivedId;
+    markRead({ mentorshipId: c.mentorshipId, messageId: lastReceivedId });
+  }, [lastReceivedId, c.unreadCount, c.mentorshipId, markRead]);
 
   return (
     <section

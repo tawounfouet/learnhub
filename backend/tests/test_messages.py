@@ -11,7 +11,7 @@ from app.core.mail import MemoryMailer
 from app.modules.admin.models import AuditLog
 from app.modules.identity.models import User, UserRole
 from app.modules.mentoring.messages import EMAIL_QUIET, PAGE_SIZE
-from app.modules.mentoring.models import MentoringSide, MentorshipMessage, MessageReport
+from app.modules.mentoring.models import MentoringSide, Mentorship, MentorshipMessage, MessageReport
 from tests.test_mentoring import (
     ADMIN,
     LEARNER,
@@ -123,6 +123,31 @@ async def test_exchange_unread_and_notifications(
     assert mailer.outbox[-1].subject == "Nouveau message"
     assert f"/studio/mentoring/messages/{link_id}" in mailer.outbox[-1].text
     assert [m["sender"] for m in await _messages(tutor, link_id)][:2] == ["learner", "tutor"]
+
+
+async def test_unread_message_after_a_quick_read_is_emailed_later(
+    sign_in: SignIn, mailer: MemoryMailer, db: AsyncSession
+) -> None:
+    tutor, learner, link_id = await _pair(sign_in)
+
+    async def wait() -> None:
+        """Vieillit les messages et la lecture d'autant."""
+        gap = EMAIL_QUIET * 2
+        await db.execute(update(MentorshipMessage).values(created_at=MentorshipMessage.created_at - gap))
+        await db.execute(update(Mentorship).values(learner_read_at=Mentorship.learner_read_at - gap))
+        await db.commit()
+
+    first = await _send(tutor, link_id, "Bonjour")
+    sent = len(mailer.outbox)
+    await _read(learner, link_id, first)
+    await _send(tutor, link_id, "Une question")  # échange suivi : pas d'e-mail
+    assert len(mailer.outbox) == sent
+    await wait()
+    await _send(tutor, link_id, "Vous avez vu ma question ?")  # jamais lue ni signalée par e-mail
+    assert len(mailer.outbox) == sent + 1
+    await wait()
+    await _send(tutor, link_id, "Je relance")  # un e-mail est déjà parti pour ces messages
+    assert len(mailer.outbox) == sent + 1
 
 
 async def test_pagination_and_limits(sign_in: SignIn, db: AsyncSession) -> None:
