@@ -84,7 +84,7 @@ En recette et en production, l'activation se fait par Ansible, avec la liste d'a
 
 ### 5.7 Journal d'audit
 
-- **Consultation** : l'ouverture d'une fiche de `users`, `payments`, `sessions`, `enrollments`, `certificates`, `comments`, `course_reviews` ou `notification_outbox` écrit `backoffice.view` dans `audit_log` (`target_type`, `target_id`). Les listes ne sont pas journalisées.
+- **Consultation** : l'ouverture d'une fiche de `users`, `payments`, `sessions`, `enrollments`, `certificates`, `comments`, `course_reviews`, `notification_outbox`, `mentorships`, `assignments` ou `assignment_submissions` écrit `backoffice.view` dans `audit_log` (`target_type`, `target_id`). Les listes ne sont pas journalisées.
 - Le journal est visible dans l'admin du produit (`/admin/audit`), qui doit étiqueter `backoffice.view`.
 
 ## 6. Données exclues
@@ -98,6 +98,9 @@ Jamais affichées (liste, fiche, recherche, filtre, export) :
 | `email_tokens` | `token_hash` |
 | `notification_outbox` | `encrypted_payload`, `recipient_hash` |
 | `rate_limit_buckets` | `key_hash` (affiché tronqué à 8 caractères) |
+| `mentorships` | `goal` |
+| `assignments` | `title`, `instructions` |
+| `assignment_submissions` | `body`, `link`, `feedback` |
 
 Affichage restreint :
 
@@ -188,6 +191,16 @@ Le destinataire et le contenu d'un e-mail ne sont pas lisibles (chiffrés) : la 
 | Tâches de fond (page `BaseView`) | file, tâche, statut, tentatives, planifiée, dernière erreur | statut, tâche |
 
 Les tâches de fond n'ont pas de modèle SQLAlchemy : une page libre lit les tables de procrastinate en lecture seule et affiche les 200 dernières tâches, avec des compteurs par statut.
+
+### 8.8 Accompagnement
+
+| Vue | Colonnes de liste | Recherche | Filtres |
+| --- | --- | --- | --- |
+| Accompagnements (`mentorships`) | tuteur, élève, statut, proposé le, accepté le, terminé le | - | statut |
+| Devoirs (`assignments`) | accompagnement, cours, type, statut, échéance, créé le, terminé le | - | statut, type |
+| Rendus (`assignment_submissions`) | devoir, rendu le, décision, corrigé le | - | décision |
+
+États et dates seulement : les échanges entre un tuteur et son élève ne s'affichent pas (section 6).
 
 ## 9. Performance
 

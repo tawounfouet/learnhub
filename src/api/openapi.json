@@ -2484,6 +2484,760 @@
         }
       }
     },
+    "/api/v1/instructor/mentees": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Mentees",
+        "operationId": "list_mentees_api_v1_instructor_mentees_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MenteeOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Mentees Api V1 Instructor Mentees Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Propose Mentorship",
+        "description": "Propose un accompagnement à un apprenant inscrit à l'un des cours du formateur.",
+        "operationId": "propose_mentorship_api_v1_instructor_mentees_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenteeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenteeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/mentees/{mentorship_id}/end": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "End Mentorship As Tutor",
+        "operationId": "end_mentorship_as_tutor_api_v1_instructor_mentees__mentorship_id__end_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/mentees/{mentorship_id}/assignments": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Create Assignment",
+        "operationId": "create_assignment_api_v1_instructor_mentees__mentorship_id__assignments_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/assignments": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Given Assignments",
+        "operationId": "list_given_assignments_api_v1_instructor_assignments_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssignmentStatus"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "mentorshipId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mentorshipid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/assignments/{assignment_id}": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Get Given Assignment",
+        "operationId": "get_given_assignment_api_v1_instructor_assignments__assignment_id__get",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Update Assignment",
+        "operationId": "update_assignment_api_v1_instructor_assignments__assignment_id__patch",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Delete Assignment",
+        "operationId": "delete_assignment_api_v1_instructor_assignments__assignment_id__delete",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/assignments/{assignment_id}/review": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Review Assignment",
+        "operationId": "review_assignment_api_v1_instructor_assignments__assignment_id__review_post",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/mentorships": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Mentorships",
+        "operationId": "list_mentorships_api_v1_me_mentorships_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorshipOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Mentorships Api V1 Me Mentorships Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/mentorships/{mentorship_id}/accept": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Accept Mentorship",
+        "operationId": "accept_mentorship_api_v1_me_mentorships__mentorship_id__accept_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorshipOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/mentorships/{mentorship_id}/end": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "End Mentorship As Learner",
+        "description": "Refuse une proposition ou met fin à l'accompagnement.",
+        "operationId": "end_mentorship_as_learner_api_v1_me_mentorships__mentorship_id__end_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/assignments": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List My Assignments",
+        "operationId": "list_my_assignments_api_v1_me_assignments_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssignmentStatus"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/assignments/{assignment_id}": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Get My Assignment",
+        "operationId": "get_my_assignment_api_v1_me_assignments__assignment_id__get",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/assignments/{assignment_id}/submissions": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Submit Assignment",
+        "operationId": "submit_assignment_api_v1_me_assignments__assignment_id__submissions_post",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/assignments/{assignment_id}/completion": {
+      "put": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Check Assignment",
+        "operationId": "check_assignment_api_v1_me_assignments__assignment_id__completion_put",
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/moderation/courses": {
       "get": {
         "tags": [
@@ -4092,6 +4846,19 @@
   },
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "properties": {
+          "adultConfirmed": {
+            "type": "boolean",
+            "title": "Adultconfirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AcceptIn",
+        "description": "L'accompagnement est réservé aux adultes : l'élève l'atteste en acceptant."
+      },
       "AdminDashboardOut": {
         "properties": {
           "overview": {
@@ -4550,6 +5317,437 @@
         ],
         "title": "AdminUserPage"
       },
+      "AssignmentCountsOut": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "toReview": {
+            "type": "integer",
+            "title": "Toreview"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "open",
+          "toReview",
+          "overdue"
+        ],
+        "title": "AssignmentCountsOut"
+      },
+      "AssignmentCourseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "title"
+        ],
+        "title": "AssignmentCourseOut"
+      },
+      "AssignmentDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mentorshipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mentorshipid"
+          },
+          "tutor": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "learner": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentCourseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentLessonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssignmentKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "dueOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dueon"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssignmentStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "submissions": {
+            "items": {
+              "$ref": "#/components/schemas/SubmissionOut"
+            },
+            "type": "array",
+            "title": "Submissions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "mentorshipId",
+          "tutor",
+          "learner",
+          "course",
+          "lesson",
+          "kind",
+          "title",
+          "dueOn",
+          "overdue",
+          "status",
+          "createdAt",
+          "instructions",
+          "submissions"
+        ],
+        "title": "AssignmentDetailOut"
+      },
+      "AssignmentIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AssignmentKind",
+            "default": "work"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Instructions",
+            "default": ""
+          },
+          "dueOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dueon"
+          },
+          "courseId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courseid"
+          },
+          "lessonId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lessonid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "AssignmentIn"
+      },
+      "AssignmentKind": {
+        "type": "string",
+        "enum": [
+          "work",
+          "check"
+        ],
+        "title": "AssignmentKind"
+      },
+      "AssignmentLessonOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "AssignmentLessonOut"
+      },
+      "AssignmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mentorshipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mentorshipid"
+          },
+          "tutor": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "learner": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentCourseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentLessonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssignmentKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "dueOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dueon"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssignmentStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "mentorshipId",
+          "tutor",
+          "learner",
+          "course",
+          "lesson",
+          "kind",
+          "title",
+          "dueOn",
+          "overdue",
+          "status",
+          "createdAt"
+        ],
+        "title": "AssignmentOut"
+      },
+      "AssignmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "AssignmentPage"
+      },
+      "AssignmentPatch": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "dueOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dueon"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AssignmentPatch",
+        "description": "Champs absents : inchangés. `dueOn: null` retire l'échéance."
+      },
+      "AssignmentReviewIn": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/SubmissionDecision"
+          },
+          "feedback": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Feedback",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "AssignmentReviewIn"
+      },
+      "AssignmentStatus": {
+        "type": "string",
+        "enum": [
+          "todo",
+          "submitted",
+          "changes_requested",
+          "done"
+        ],
+        "title": "AssignmentStatus"
+      },
       "AuditEntryOut": {
         "properties": {
           "id": {
@@ -4896,6 +6094,20 @@
         ],
         "title": "CertificateVerificationOut",
         "description": "Vérification publique : aucune autre donnée personnelle que le nom du titulaire."
+      },
+      "CheckIn": {
+        "properties": {
+          "completed": {
+            "type": "boolean",
+            "title": "Completed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "completed"
+        ],
+        "title": "CheckIn"
       },
       "CheckoutIn": {
         "properties": {
@@ -6002,6 +7214,75 @@
         ],
         "title": "ExportActivityOut"
       },
+      "ExportAssignmentOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "dueOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dueon"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "doneAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doneat"
+          },
+          "submissions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportSubmissionOut"
+            },
+            "type": "array",
+            "title": "Submissions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "instructions",
+          "kind",
+          "status",
+          "dueOn",
+          "createdAt",
+          "doneAt",
+          "submissions"
+        ],
+        "title": "ExportAssignmentOut"
+      },
       "ExportCertificateOut": {
         "properties": {
           "code": {
@@ -6123,6 +7404,74 @@
         ],
         "title": "ExportEnrollmentOut"
       },
+      "ExportMentorshipOut": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "tutor",
+              "learner"
+            ],
+            "title": "Role"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptedat"
+          },
+          "endedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endedat"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/ExportAssignmentOut"
+            },
+            "type": "array",
+            "title": "Assignments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "goal",
+          "status",
+          "createdAt",
+          "acceptedAt",
+          "endedAt",
+          "assignments"
+        ],
+        "title": "ExportMentorshipOut"
+      },
       "ExportNotificationOut": {
         "properties": {
           "title": {
@@ -6229,6 +7578,14 @@
             },
             "type": "array",
             "title": "Notifications",
+            "default": []
+          },
+          "mentorships": {
+            "items": {
+              "$ref": "#/components/schemas/ExportMentorshipOut"
+            },
+            "type": "array",
+            "title": "Mentorships",
             "default": []
           }
         },
@@ -6349,6 +7706,73 @@
           "updatedAt"
         ],
         "title": "ExportReviewOut"
+      },
+      "ExportSubmissionOut": {
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "feedback": {
+            "type": "string",
+            "title": "Feedback"
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "createdAt",
+          "decision",
+          "feedback",
+          "reviewedAt"
+        ],
+        "title": "ExportSubmissionOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -7199,6 +8623,200 @@
         ],
         "title": "MeOut"
       },
+      "MenteeCourseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "progress"
+        ],
+        "title": "MenteeCourseOut"
+      },
+      "MenteeIn": {
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Learnerid"
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Goal",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "learnerId"
+        ],
+        "title": "MenteeIn"
+      },
+      "MenteeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "learner": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MentorshipStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptedat"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/MenteeCourseOut"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "lastActivityAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastactivityat"
+          },
+          "assignments": {
+            "$ref": "#/components/schemas/AssignmentCountsOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "learner",
+          "goal",
+          "status",
+          "createdAt",
+          "acceptedAt",
+          "courses",
+          "lastActivityAt",
+          "assignments"
+        ],
+        "title": "MenteeOut",
+        "description": "Lien vu par le tuteur. La progression se limite à ses propres cours."
+      },
+      "MentorshipOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tutor": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MentorshipStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptedat"
+          },
+          "endedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "tutor",
+          "goal",
+          "status",
+          "createdAt",
+          "acceptedAt",
+          "endedAt"
+        ],
+        "title": "MentorshipOut",
+        "description": "Lien vu par l'élève."
+      },
+      "MentorshipStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "ended"
+        ],
+        "title": "MentorshipStatus"
+      },
       "MessageIn": {
         "properties": {
           "body": {
@@ -7862,6 +9480,17 @@
             "type": "boolean",
             "title": "Learningreminders"
           },
+          "mentoring": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentoring"
+          },
           "promotions": {
             "type": "boolean",
             "title": "Promotions"
@@ -7891,6 +9520,10 @@
             "type": "boolean",
             "title": "Learningreminders"
           },
+          "mentoring": {
+            "type": "boolean",
+            "title": "Mentoring"
+          },
           "promotions": {
             "type": "boolean",
             "title": "Promotions"
@@ -7905,6 +9538,7 @@
         "required": [
           "courseUpdates",
           "learningReminders",
+          "mentoring",
           "promotions",
           "newsletter"
         ],
@@ -9561,6 +11195,110 @@
           "position"
         ],
         "title": "StudioModuleRef"
+      },
+      "SubmissionDecision": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "changes_requested"
+        ],
+        "title": "SubmissionDecision"
+      },
+      "SubmissionIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "SubmissionIn"
+      },
+      "SubmissionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubmissionDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feedback": {
+            "type": "string",
+            "title": "Feedback"
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "body",
+          "link",
+          "createdAt",
+          "decision",
+          "feedback",
+          "reviewedAt"
+        ],
+        "title": "SubmissionOut"
       },
       "TelemetryOut": {
         "properties": {

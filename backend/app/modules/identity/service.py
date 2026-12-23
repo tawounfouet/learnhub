@@ -36,6 +36,7 @@ from app.modules.identity.models import (
 )
 from app.modules.identity.schemas import MeOut, PreferencesOut, ProfileOut
 from app.modules.learning.models import ActivityDaily
+from app.modules.mentoring.lifecycle import erase_user as erase_mentoring
 from app.modules.notifications.models import Notification
 
 # Mise à jour de `last_seen_at` au plus toutes les 5 minutes, pour éviter une écriture par requête.
@@ -561,6 +562,8 @@ async def anonymize(db: AsyncSession, user: User) -> None:
     # Historique d'activité quotidienne : donnée personnelle sans utilité une fois le compte supprimé.
     await db.execute(delete(ActivityDaily).where(ActivityDaily.user_id == user.id))
     await db.execute(delete(Notification).where(Notification.user_id == user.id))
+    # Accompagnement : travaux de l'élève supprimés, liens du tuteur fermés.
+    await erase_mentoring(db, user.id, now)
 
 
 # Conservation des traces de connexion (docs/operations/GDPR_REGISTER.md) : une session expirée ou

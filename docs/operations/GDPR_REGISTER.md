@@ -89,6 +89,18 @@
 | Destinataires | Équipe technique ; Sentry et le collecteur de traces s'ils sont activés |
 | Conservation | Journaux : 90 jours. Sentry et traces : rétention de l'offre souscrite (à fixer au plus à 90 jours) |
 
+### T8. Accompagnement
+
+| | |
+| --- | --- |
+| Finalité | Suivi d'un apprenant par le formateur d'un cours qu'il suit : objectif, devoirs, travaux rendus, retours |
+| Base légale | Exécution du contrat, après acceptation de l'accompagnement par l'élève (à valider) |
+| Personnes | Apprenants adultes (majorité attestée à l'acceptation), formateurs |
+| Données | Objectif, consignes, échéances, textes et liens rendus, corrections, dates. Le tuteur voit la progression dans ses propres cours seulement. Champs libres : ne pas y demander de données sensibles |
+| Destinataires | Les deux personnes du lien ; le tuteur perd l'accès dès la fin. Le back-office n'affiche que les états et les dates |
+| Conservation | Accompagnement en cours, puis 12 mois après sa fin (durée proposée, purge à mettre en place, § Écarts). Suppression du compte de l'élève : effacement immédiat. Suppression de celui du tuteur : l'élève garde son travail |
+| Tables | `mentorships`, `assignments`, `assignment_submissions` |
+
 ## Sous-traitants
 
 À chaque ligne : contrat de sous-traitance (DPA) à signer ou accepter, et garanties de transfert à vérifier pour toute société hors UE.
@@ -132,6 +144,8 @@ Voir `docs/SECURITY.md` (revue OWASP ASVS niveau 2) : chiffrement en transit, mo
 | Sessions et liens d'e-mail périmés jamais supprimés | Purge nocturne (30 et 7 jours) | Fait |
 | Journal d'audit : 12 mois annoncés, aucune purge | Purge par le propriétaire de la base (le rôle applicatif ne peut pas supprimer) | À faire |
 | Comptes inactifs | Décider d'une durée, avertir par e-mail, puis anonymiser | À décider |
+| Accompagnements terminés : 12 mois proposés, aucune purge | Valider la durée, puis ajouter la purge nocturne | À décider |
+| Accompagnement de mineurs | Exclu (majorité déclarée, non vérifiée). Accord parental et cadre dédié requis avant toute ouverture | À décider |
 | Minutes par jour | Décider d'une durée de conservation | À décider |
 | Contrats de sous-traitance et transferts | Signer ou accepter les DPA, vérifier les garanties | À faire avant la production |
 | Analyse d'impact (AIPD) | Probablement non requise (pas de traitement à grande échelle de données sensibles) : à confirmer | À confirmer |

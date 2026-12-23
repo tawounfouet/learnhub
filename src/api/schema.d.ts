@@ -933,6 +933,236 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/instructor/mentees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Mentees */
+    get: operations["list_mentees_api_v1_instructor_mentees_get"];
+    put?: never;
+    /**
+     * Propose Mentorship
+     * @description Propose un accompagnement à un apprenant inscrit à l'un des cours du formateur.
+     */
+    post: operations["propose_mentorship_api_v1_instructor_mentees_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/mentees/{mentorship_id}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End Mentorship As Tutor */
+    post: operations["end_mentorship_as_tutor_api_v1_instructor_mentees__mentorship_id__end_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/mentees/{mentorship_id}/assignments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create Assignment */
+    post: operations["create_assignment_api_v1_instructor_mentees__mentorship_id__assignments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/assignments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Given Assignments */
+    get: operations["list_given_assignments_api_v1_instructor_assignments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/assignments/{assignment_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Given Assignment */
+    get: operations["get_given_assignment_api_v1_instructor_assignments__assignment_id__get"];
+    put?: never;
+    post?: never;
+    /** Delete Assignment */
+    delete: operations["delete_assignment_api_v1_instructor_assignments__assignment_id__delete"];
+    options?: never;
+    head?: never;
+    /** Update Assignment */
+    patch: operations["update_assignment_api_v1_instructor_assignments__assignment_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/instructor/assignments/{assignment_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Review Assignment */
+    post: operations["review_assignment_api_v1_instructor_assignments__assignment_id__review_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/mentorships": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Mentorships */
+    get: operations["list_mentorships_api_v1_me_mentorships_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/mentorships/{mentorship_id}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept Mentorship */
+    post: operations["accept_mentorship_api_v1_me_mentorships__mentorship_id__accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/mentorships/{mentorship_id}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * End Mentorship As Learner
+     * @description Refuse une proposition ou met fin à l'accompagnement.
+     */
+    post: operations["end_mentorship_as_learner_api_v1_me_mentorships__mentorship_id__end_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/assignments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List My Assignments */
+    get: operations["list_my_assignments_api_v1_me_assignments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/assignments/{assignment_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get My Assignment */
+    get: operations["get_my_assignment_api_v1_me_assignments__assignment_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/assignments/{assignment_id}/submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Submit Assignment */
+    post: operations["submit_assignment_api_v1_me_assignments__assignment_id__submissions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/assignments/{assignment_id}/completion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Check Assignment */
+    put: operations["check_assignment_api_v1_me_assignments__assignment_id__completion_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/moderation/courses": {
     parameters: {
       query?: never;
@@ -1415,6 +1645,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * AcceptIn
+     * @description L'accompagnement est réservé aux adultes : l'élève l'atteste en acceptant.
+     */
+    AcceptIn: {
+      /**
+       * Adultconfirmed
+       * @default false
+       */
+      adultConfirmed?: boolean;
+    };
     /** AdminDashboardOut */
     AdminDashboardOut: {
       overview: components["schemas"]["AdminOverviewOut"];
@@ -1571,6 +1812,157 @@ export interface components {
       /** Nextcursor */
       nextCursor: string | null;
     };
+    /** AssignmentCountsOut */
+    AssignmentCountsOut: {
+      /** Open */
+      open: number;
+      /** Toreview */
+      toReview: number;
+      /** Overdue */
+      overdue: number;
+    };
+    /** AssignmentCourseOut */
+    AssignmentCourseOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
+    /** AssignmentDetailOut */
+    AssignmentDetailOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Mentorshipid
+       * Format: uuid
+       */
+      mentorshipId: string;
+      tutor: components["schemas"]["PublicUserOut"];
+      learner: components["schemas"]["PublicUserOut"];
+      course: components["schemas"]["AssignmentCourseOut"] | null;
+      lesson: components["schemas"]["AssignmentLessonOut"] | null;
+      kind: components["schemas"]["AssignmentKind"];
+      /** Title */
+      title: string;
+      /** Dueon */
+      dueOn: string | null;
+      /** Overdue */
+      overdue: boolean;
+      status: components["schemas"]["AssignmentStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Instructions */
+      instructions: string;
+      /** Submissions */
+      submissions: components["schemas"]["SubmissionOut"][];
+    };
+    /** AssignmentIn */
+    AssignmentIn: {
+      /** @default work */
+      kind?: components["schemas"]["AssignmentKind"];
+      /** Title */
+      title: string;
+      /**
+       * Instructions
+       * @default
+       */
+      instructions?: string;
+      /** Dueon */
+      dueOn?: string | null;
+      /** Courseid */
+      courseId?: string | null;
+      /** Lessonid */
+      lessonId?: string | null;
+    };
+    /**
+     * AssignmentKind
+     * @enum {string}
+     */
+    AssignmentKind: "work" | "check";
+    /** AssignmentLessonOut */
+    AssignmentLessonOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+    };
+    /** AssignmentOut */
+    AssignmentOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Mentorshipid
+       * Format: uuid
+       */
+      mentorshipId: string;
+      tutor: components["schemas"]["PublicUserOut"];
+      learner: components["schemas"]["PublicUserOut"];
+      course: components["schemas"]["AssignmentCourseOut"] | null;
+      lesson: components["schemas"]["AssignmentLessonOut"] | null;
+      kind: components["schemas"]["AssignmentKind"];
+      /** Title */
+      title: string;
+      /** Dueon */
+      dueOn: string | null;
+      /** Overdue */
+      overdue: boolean;
+      status: components["schemas"]["AssignmentStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+    };
+    /** AssignmentPage */
+    AssignmentPage: {
+      /** Items */
+      items: components["schemas"]["AssignmentOut"][];
+      /** Nextcursor */
+      nextCursor: string | null;
+    };
+    /**
+     * AssignmentPatch
+     * @description Champs absents : inchangés. `dueOn: null` retire l'échéance.
+     */
+    AssignmentPatch: {
+      /** Title */
+      title?: string | null;
+      /** Instructions */
+      instructions?: string | null;
+      /** Dueon */
+      dueOn?: string | null;
+    };
+    /** AssignmentReviewIn */
+    AssignmentReviewIn: {
+      decision: components["schemas"]["SubmissionDecision"];
+      /**
+       * Feedback
+       * @default
+       */
+      feedback?: string;
+    };
+    /**
+     * AssignmentStatus
+     * @enum {string}
+     */
+    AssignmentStatus: "todo" | "submitted" | "changes_requested" | "done";
     /** AuditEntryOut */
     AuditEntryOut: {
       /**
@@ -1719,6 +2111,11 @@ export interface components {
        * Format: date-time
        */
       issuedAt: string;
+    };
+    /** CheckIn */
+    CheckIn: {
+      /** Completed */
+      completed: boolean;
     };
     /** CheckoutIn */
     CheckoutIn: {
@@ -2121,6 +2518,28 @@ export interface components {
       /** Minutes */
       minutes: number;
     };
+    /** ExportAssignmentOut */
+    ExportAssignmentOut: {
+      /** Title */
+      title: string;
+      /** Instructions */
+      instructions: string;
+      /** Kind */
+      kind: string;
+      /** Status */
+      status: string;
+      /** Dueon */
+      dueOn: string | null;
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Doneat */
+      doneAt: string | null;
+      /** Submissions */
+      submissions: components["schemas"]["ExportSubmissionOut"][];
+    };
     /** ExportCertificateOut */
     ExportCertificateOut: {
       /** Code */
@@ -2174,6 +2593,29 @@ export interface components {
       lastActivityAt: string;
       /** Completedat */
       completedAt?: string | null;
+    };
+    /** ExportMentorshipOut */
+    ExportMentorshipOut: {
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "tutor" | "learner";
+      /** Goal */
+      goal: string;
+      /** Status */
+      status: string;
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Acceptedat */
+      acceptedAt: string | null;
+      /** Endedat */
+      endedAt: string | null;
+      /** Assignments */
+      assignments: components["schemas"]["ExportAssignmentOut"][];
     };
     /** ExportNotificationOut */
     ExportNotificationOut: {
@@ -2242,6 +2684,11 @@ export interface components {
        * @default []
        */
       notifications?: components["schemas"]["ExportNotificationOut"][];
+      /**
+       * Mentorships
+       * @default []
+       */
+      mentorships?: components["schemas"]["ExportMentorshipOut"][];
     };
     /** ExportPaymentOut */
     ExportPaymentOut: {
@@ -2280,6 +2727,24 @@ export interface components {
        * Format: date-time
        */
       updatedAt: string;
+    };
+    /** ExportSubmissionOut */
+    ExportSubmissionOut: {
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Body */
+      body?: string | null;
+      /** Link */
+      link?: string | null;
+      /** Decision */
+      decision: string | null;
+      /** Feedback */
+      feedback: string;
+      /** Reviewedat */
+      reviewedAt: string | null;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -2583,6 +3048,89 @@ export interface components {
       /** Mfaenrollmentrequired */
       mfaEnrollmentRequired: boolean;
     };
+    /** MenteeCourseOut */
+    MenteeCourseOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+      /** Progress */
+      progress: number;
+    };
+    /** MenteeIn */
+    MenteeIn: {
+      /**
+       * Learnerid
+       * Format: uuid
+       */
+      learnerId: string;
+      /**
+       * Goal
+       * @default
+       */
+      goal?: string;
+    };
+    /**
+     * MenteeOut
+     * @description Lien vu par le tuteur. La progression se limite à ses propres cours.
+     */
+    MenteeOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      learner: components["schemas"]["PublicUserOut"];
+      /** Goal */
+      goal: string;
+      status: components["schemas"]["MentorshipStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Acceptedat */
+      acceptedAt: string | null;
+      /** Courses */
+      courses: components["schemas"]["MenteeCourseOut"][];
+      /** Lastactivityat */
+      lastActivityAt: string | null;
+      assignments: components["schemas"]["AssignmentCountsOut"];
+    };
+    /**
+     * MentorshipOut
+     * @description Lien vu par l'élève.
+     */
+    MentorshipOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      tutor: components["schemas"]["PublicUserOut"];
+      /** Goal */
+      goal: string;
+      status: components["schemas"]["MentorshipStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Acceptedat */
+      acceptedAt: string | null;
+      /** Endedat */
+      endedAt: string | null;
+    };
+    /**
+     * MentorshipStatus
+     * @enum {string}
+     */
+    MentorshipStatus: "pending" | "active" | "ended";
     /** MessageIn */
     MessageIn: {
       /** Body */
@@ -2823,6 +3371,8 @@ export interface components {
       courseUpdates: boolean;
       /** Learningreminders */
       learningReminders: boolean;
+      /** Mentoring */
+      mentoring?: boolean | null;
       /** Promotions */
       promotions: boolean;
       /** Newsletter */
@@ -2834,6 +3384,8 @@ export interface components {
       courseUpdates: boolean;
       /** Learningreminders */
       learningReminders: boolean;
+      /** Mentoring */
+      mentoring: boolean;
       /** Promotions */
       promotions: boolean;
       /** Newsletter */
@@ -3468,6 +4020,40 @@ export interface components {
       title: string;
       /** Position */
       position: number;
+    };
+    /**
+     * SubmissionDecision
+     * @enum {string}
+     */
+    SubmissionDecision: "approved" | "changes_requested";
+    /** SubmissionIn */
+    SubmissionIn: {
+      /** Body */
+      body: string;
+      /** Link */
+      link?: string | null;
+    };
+    /** SubmissionOut */
+    SubmissionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Body */
+      body: string;
+      /** Link */
+      link: string | null;
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      decision: components["schemas"]["SubmissionDecision"] | null;
+      /** Feedback */
+      feedback: string;
+      /** Reviewedat */
+      reviewedAt: string | null;
     };
     /** TelemetryOut */
     TelemetryOut: {
@@ -5450,6 +6036,503 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["VideoOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_mentees_api_v1_instructor_mentees_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MenteeOut"][];
+        };
+      };
+    };
+  };
+  propose_mentorship_api_v1_instructor_mentees_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MenteeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MenteeOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  end_mentorship_as_tutor_api_v1_instructor_mentees__mentorship_id__end_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_assignment_api_v1_instructor_mentees__mentorship_id__assignments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignmentIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_given_assignments_api_v1_instructor_assignments_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["AssignmentStatus"][] | null;
+        mentorshipId?: string | null;
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_given_assignment_api_v1_instructor_assignments__assignment_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_assignment_api_v1_instructor_assignments__assignment_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_assignment_api_v1_instructor_assignments__assignment_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignmentPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  review_assignment_api_v1_instructor_assignments__assignment_id__review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignmentReviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_mentorships_api_v1_me_mentorships_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MentorshipOut"][];
+        };
+      };
+    };
+  };
+  accept_mentorship_api_v1_me_mentorships__mentorship_id__accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcceptIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MentorshipOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  end_mentorship_as_learner_api_v1_me_mentorships__mentorship_id__end_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_my_assignments_api_v1_me_assignments_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["AssignmentStatus"][] | null;
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_my_assignment_api_v1_me_assignments__assignment_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  submit_assignment_api_v1_me_assignments__assignment_id__submissions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmissionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  check_assignment_api_v1_me_assignments__assignment_id__completion_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assignment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CheckIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssignmentDetailOut"];
         };
       };
       /** @description Validation Error */

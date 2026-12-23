@@ -4,7 +4,7 @@
 
 ## En bref
 
-- **63 endpoints** sous `/api/v1`, répartis en 5 domaines.
+- **105 endpoints** sous `/api/v1` (supervision et webhook compris), répartis en 6 domaines.
 - Chacune des **34 fonctions** de `src/data/api.ts` (maquette) a son équivalent ; la colonne « Remplace » l'indique.
 - Le front utilise un **client TypeScript généré** depuis `openapi.json` ; les noms de champs restent ceux des types de la maquette.
 
@@ -15,6 +15,7 @@
 | [Apprentissage](#3-apprentissage-certificats-et-notifications) | 14 | J2, J4 |
 | [Formateur](#4-formateur) | 17 | J3, J4, v1.1 |
 | [Administration](#5-administration) | 9 | J3, J4 |
+| [Accompagnement](#6-accompagnement) | 16 | après la v1 |
 
 ---
 
@@ -141,7 +142,7 @@ interface Me extends PublicUser {
   location: string;
   timezone: string;            // IANA, ex. "Europe/Paris"
   interests: string[];
-  preferences: { courseUpdates: boolean; learningReminders: boolean; promotions: boolean; newsletter: boolean };
+  preferences: { courseUpdates: boolean; learningReminders: boolean; mentoring: boolean; promotions: boolean; newsletter: boolean };
   joinedAt: string;
   csrfToken: string;
 }
@@ -328,9 +329,11 @@ Réponse 200 : `Me`. Sert aussi à récupérer le `csrfToken` au chargement de l
 ### `PUT /me/preferences`
 
 ```ts
-{ courseUpdates: boolean; learningReminders: boolean; promotions: boolean; newsletter: boolean }
+{ courseUpdates: boolean; learningReminders: boolean; mentoring?: boolean; promotions: boolean; newsletter: boolean }
 // Réponse 200 : Me
 ```
+
+`mentoring` absent : préférence inchangée.
 
 ### Mot de passe et sessions
 
@@ -597,6 +600,9 @@ Réponse 200 : `Page<{ id: string; kind: "info" | "success" | "warning"; title: 
 | Nouveau commentaire racine | le formateur du cours | non |
 | Nouvel avis (pas une modification) | le formateur du cours | non |
 | Inscription sur la plateforme | le nouvel utilisateur | non |
+| Accompagnement proposé, devoir assigné, travail validé ou à reprendre | l'élève | `mentoring` |
+| Travail rendu | le tuteur | `mentoring` |
+| Proposition acceptée ou refusée, accompagnement terminé | l'autre personne | non |
 
 Les e-mails passent par l'outbox, dans la transaction de l'action. Les rappels d'apprentissage (`learningReminders`) attendent le worker planifié ; les notifications lues depuis plus de 6 mois seront purgées par lui (`purge_old`).
 
@@ -1025,6 +1031,72 @@ La note moyenne et le nombre d'avis du cours sont recalculés sur les avis visib
 ### `GET /admin/audit-log`
 
 Paramètres : `action` (préfixe, par exemple `course.`), `targetType` (`course`, `user`, `review`), `cursor`. Réponse 200 : `Page<{ id; actor: PublicUser | null; action; targetType; targetId; targetLabel?: string; details: object; createdAt }>`, 50 par page, les plus récentes d'abord. `targetLabel` est calculé à la lecture (titre du cours, nom et e-mail du compte, auteur et cours de l'avis). Lecture seule : aucune route ne modifie le journal.
+
+---
+
+## 6. Accompagnement
+
+Un formateur (le tuteur) suit un apprenant inscrit à l'un de ses cours (l'élève) et lui confie des devoirs. Aucun rôle nouveau ([ADR 0011](./adr/0011-tuteur-formateur-existant.md)) : les routes `/instructor/…` exigent le rôle `instructor` ou `admin`, les routes `/me/…` une session. Seules les deux personnes du lien accèdent à ses devoirs ; toute autre personne, administrateur compris, reçoit 404.
+
+| Méthode et chemin | Accès | Succès |
+| --- | --- | --- |
+| `GET /instructor/mentees` | formateur | 200 |
+| `POST /instructor/mentees` | formateur | 201 |
+| `POST /instructor/mentees/{id}/end` | tuteur du lien | 204 |
+| `POST /instructor/mentees/{id}/assignments` | tuteur du lien | 201 |
+| `GET /instructor/assignments` | formateur | 200 |
+| `GET /instructor/assignments/{id}` | tuteur du lien | 200 |
+| `PATCH /instructor/assignments/{id}` | tuteur du lien | 200 |
+| `DELETE /instructor/assignments/{id}` | tuteur du lien | 204 |
+| `POST /instructor/assignments/{id}/review` | tuteur du lien | 200 |
+| `GET /me/mentorships` | connecté | 200 |
+| `POST /me/mentorships/{id}/accept` | élève du lien | 200 |
+| `POST /me/mentorships/{id}/end` | élève du lien | 204 |
+| `GET /me/assignments` | connecté | 200 |
+| `GET /me/assignments/{id}` | élève du lien | 200 |
+| `POST /me/assignments/{id}/submissions` | élève du lien | 201 |
+| `PUT /me/assignments/{id}/completion` | élève du lien | 200 |
+
+### Schémas
+
+```ts
+type MentorshipStatus = "pending" | "active" | "ended";
+type AssignmentKind = "work" | "check";          // travail à rendre, ou simple case à cocher
+type AssignmentStatus = "todo" | "submitted" | "changes_requested" | "done";
+
+type Mentee = { id; learner: PublicUser; goal: string; status: MentorshipStatus; createdAt; acceptedAt: string | null;
+                courses: { id; slug; title; progress: number }[];   // cours du tuteur suivis par l'élève
+                lastActivityAt: string | null;                      // dans ces cours seulement
+                assignments: { open: number; toReview: number; overdue: number } };
+type Mentorship = { id; tutor: PublicUser; goal; status: MentorshipStatus; createdAt; acceptedAt: string | null; endedAt: string | null };
+type Assignment = { id; mentorshipId; tutor: PublicUser; learner: PublicUser;
+                    course: { id; slug; title } | null; lesson: { id; title } | null;
+                    kind: AssignmentKind; title: string; dueOn: "AAAA-MM-JJ" | null; overdue: boolean;
+                    status: AssignmentStatus; createdAt };
+type AssignmentDetail = Assignment & { instructions: string;
+                    submissions: { id; body: string; link: string | null; createdAt;
+                                   decision: "approved" | "changes_requested" | null; feedback: string;
+                                   reviewedAt: string | null }[] };   // du plus ancien au plus récent
+```
+
+### Lien tuteur-élève
+
+- `POST /instructor/mentees`, corps `{ learnerId: string; goal?: string }` (objectif de 200 caractères au plus). Crée une proposition `pending`. Erreurs : `not_found` (la personne n'est pas un apprenant actif inscrit à un cours du formateur), `conflict` (lien déjà proposé ou en cours ; élève ayant refusé ou arrêté il y a moins de 30 jours ; 50 liens ouverts). Limite : 20 par heure et par formateur.
+- `POST /me/mentorships/{id}/accept`, corps `{ adultConfirmed: boolean }`. L'accompagnement est réservé aux adultes : sans `true`, `validation_error`. Proposition déjà traitée : `conflict`.
+- `POST …/end` : refuse ou retire une proposition, ou termine le lien. Idempotent. Le tuteur perd alors l'accès aux devoirs ; l'élève les garde en lecture.
+- `GET /instructor/mentees` liste les liens ouverts ; `GET /me/mentorships` liste tous les liens, terminés compris.
+- Un changement de rôle ou la suppression du compte ferme les liens. La suppression du compte de l'élève efface aussi ses devoirs et ses rendus.
+
+### Devoirs
+
+- **Création** : `{ kind?: "work" | "check"; title: string; instructions?: string; dueOn?: string | null; courseId?: string | null; lessonId?: string | null }` ; titre de 3 à 120 caractères, consignes de 5 000 au plus. Le cours est un cours du tuteur suivi par l'élève ; une leçon seule suffit. Proposition pas encore acceptée : `conflict`. Limite : 60 par heure et par formateur.
+- **Échéance** : jour local de l'élève, inclus ; une date passée est refusée. `overdue` est calculé et ne concerne que les devoirs à faire ou à reprendre.
+- **Modification** : `{ title?; instructions?; dueOn? }`, tant que le devoir n'est ni rendu ni terminé, sinon `conflict`. `dueOn: null` retire l'échéance.
+- **Suppression** : seulement si rien n'a été rendu, sinon `conflict`.
+- **Listes** : `Page<Assignment>`, 50 par page, les plus récents d'abord. Paramètres `status` (répétable), `cursor` et, côté tuteur, `mentorshipId`.
+- **Rendu** (`work`) : `{ body: string; link?: string | null }`, texte de 1 à 5 000 caractères et lien `https://` facultatif ; aucun fichier. Limite : 30 par heure et par élève.
+- **Correction** : `{ decision: "approved" | "changes_requested"; feedback?: string }`, retour obligatoire pour demander une reprise. Chaque reprise ajoute un rendu : l'historique reste entier.
+- **Case à cocher** (`check`) : `{ completed: boolean }`. Sans effet sur la progression du cours ni sur le certificat.
 
 ---
 

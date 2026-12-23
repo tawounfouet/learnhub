@@ -107,8 +107,10 @@ async def test_update_preferences(client: httpx.AsyncClient) -> None:
     response = await client.put("/api/v1/me/preferences", json=prefs, headers=csrf(me))
 
     assert response.status_code == 200
-    assert response.json()["preferences"] == prefs
-    assert (await client.get("/api/v1/me")).json()["preferences"] == prefs
+    # `mentoring` absent de la requête : la valeur par défaut est conservée.
+    expected = {**prefs, "mentoring": True}
+    assert response.json()["preferences"] == expected
+    assert (await client.get("/api/v1/me")).json()["preferences"] == expected
 
 
 async def test_export_contains_profile_and_sessions(client: httpx.AsyncClient) -> None:

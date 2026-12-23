@@ -4,9 +4,9 @@
 
 ## En bref
 
-- **19 tables métier**, plus les tables techniques de procrastinate (file de tâches) et d'Alembic (migrations).
+- **26 tables**, plus les tables techniques de procrastinate (file de tâches) et d'Alembic (migrations).
 - **Identifiants** : UUID v7 générés par l'application (PostgreSQL 16 n'a pas de fonction native ; bibliothèque `uuid-utils`). Un `slug` lisible pour les URL des cours.
-- **Dates** : `timestamptz`, stockées en UTC. Seule `activity_daily.day` est une date locale, dans le fuseau de l'utilisateur.
+- **Dates** : `timestamptz`, stockées en UTC. `activity_daily.day` et `assignments.due_on` sont des dates locales, dans le fuseau de l'utilisateur (de l'élève pour un devoir).
 - **Argent** : entiers en centimes (`integer`), jamais de nombre à virgule. Les prix sont TTC.
 - **Valeurs dérivées** : progression, taux d'achèvement et séries de jours sont **calculés**, jamais stockés. Trois exceptions servent de cache : `activity_daily.minutes`, `courses.rating_avg` et `courses.review_count`.
 - **Suppression** : un utilisateur n'est jamais supprimé physiquement, il est anonymisé. Un cours suivi n'est jamais supprimé, il est archivé.
@@ -42,6 +42,11 @@ erDiagram
     users ||--o{ payments : "paie"
     courses ||--o{ payments : "vendu par"
     users ||--o{ audit_log : "agit"
+    users ||--o{ mentorships : "accompagne ou est accompagné"
+    mentorships ||--o{ assignments : "comporte"
+    assignments ||--o{ assignment_submissions : "reçoit"
+    courses |o--o{ assignments : "situe"
+    lessons |o--o{ assignments : "situe"
 
     users {
         uuid id PK
@@ -114,6 +119,10 @@ Le schéma ne montre que les colonnes structurantes. Le détail de chaque table 
 | `payment_status` | `pending`, `paid`, `refunded` |
 | `notification_kind` | `info`, `success`, `warning` |
 | `upload_status` | `pending`, `ready` |
+| `mentorship_status` | `pending`, `active`, `ended` |
+| `assignment_kind` | `work`, `check` |
+| `assignment_status` | `todo`, `submitted`, `changes_requested`, `done` |
+| `submission_decision` | `approved`, `changes_requested` |
 
 Les 8 catégories de cours de la maquette (`Data Science`, `Développement web`, etc.) sont stockées en `text` avec une contrainte `CHECK` : en ajouter une demande une migration, ce qui est voulu en v1.
 
@@ -137,7 +146,7 @@ Les 8 catégories de cours de la maquette (`Data Science`, `Développement web`,
 | `timezone` | `text` | non | `Europe/Paris` | Nom IANA, validé par l'application |
 | `interests` | `text[]` | non | `{}` | 10 éléments au plus |
 | `avatar_key` | `text` | oui | | Clé R2 ; sans avatar, initiales côté front |
-| `preferences` | `jsonb` | non | voir notes | `{courseUpdates: true, learningReminders: true, promotions: false, newsletter: false}` |
+| `preferences` | `jsonb` | non | voir notes | `{courseUpdates: true, learningReminders: true, mentoring: true, promotions: false, newsletter: false}` |
 | `joined_at` | `timestamptz` | non | `now()` | |
 | `last_active_at` | `timestamptz` | non | `now()` | Mis à jour au plus une fois par minute |
 | `failed_logins` | `smallint` | non | `0` | Échecs de connexion consécutifs |
@@ -412,6 +421,63 @@ Rappels d'apprentissage envoyés, pour n'en envoyer qu'un par jour local.
 | `local_day` | `date` | non | Jour dans le fuseau de l'utilisateur |
 | `kind` | `text` | non | `streak` ou `inactive` |
 | `sent_at` | `timestamptz` | non | |
+
+---
+
+## Accompagnement
+
+Lien entre un formateur (tuteur) et un apprenant (élève), devoirs et rendus. Migration `0021_mentoring`.
+
+### `mentorships`
+
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | `uuid` | non | Clé primaire |
+| `tutor_id` | `uuid` | non | → `users.id`, `ON DELETE RESTRICT` |
+| `learner_id` | `uuid` | non | → `users.id`, `ON DELETE RESTRICT` ; différent de `tutor_id` |
+| `status` | `mentorship_status` | non | `pending` par défaut |
+| `goal` | `text` | non | 200 caractères au plus |
+| `created_at` | `timestamptz` | non | |
+| `accepted_at` | `timestamptz` | oui | Acceptation, et attestation de majorité de l'élève |
+| `ended_at` | `timestamptz` | oui | Renseigné si et seulement si `ended` |
+| `ended_by` | `uuid` | oui | → `users.id`, `ON DELETE SET NULL` ; nul pour une fermeture automatique |
+
+**Index** : unique partiel `(tutor_id, learner_id) WHERE status <> 'ended'` (un seul lien ouvert par couple) ; `(tutor_id, status)` ; `(learner_id, status)`.
+
+### `assignments`
+
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | `uuid` | non | Clé primaire |
+| `mentorship_id` | `uuid` | non | → `mentorships.id`, `ON DELETE CASCADE` |
+| `course_id` | `uuid` | oui | → `courses.id`, `ON DELETE SET NULL` |
+| `lesson_id` | `uuid` | oui | → `lessons.id`, `ON DELETE SET NULL` : un devoir ne bloque jamais la suppression d'une leçon |
+| `kind` | `assignment_kind` | non | |
+| `title` | `text` | non | 3 à 120 caractères |
+| `instructions` | `text` | non | 5 000 caractères au plus |
+| `due_on` | `date` | oui | Jour local de l'élève, inclus ; le retard est calculé |
+| `status` | `assignment_status` | non | `todo` par défaut ; seulement `todo` ou `done` pour `check` |
+| `created_at`, `updated_at` | `timestamptz` | non | |
+| `done_at` | `timestamptz` | oui | Renseigné si et seulement si `done` |
+
+**Index** : `(mentorship_id, status, due_on)` ; `course_id` ; `lesson_id`.
+
+### `assignment_submissions`
+
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | `uuid` | non | Clé primaire |
+| `assignment_id` | `uuid` | non | → `assignments.id`, `ON DELETE CASCADE` |
+| `body` | `text` | non | 1 à 5 000 caractères |
+| `link` | `text` | oui | `https://` seulement |
+| `created_at` | `timestamptz` | non | |
+| `decision` | `submission_decision` | oui | Nul tant que le travail n'est pas corrigé |
+| `feedback` | `text` | non | 5 000 caractères au plus ; obligatoire pour une reprise |
+| `reviewed_at` | `timestamptz` | oui | Renseigné avec `decision` |
+
+**Index** : `assignment_id` ; unique partiel `(assignment_id) WHERE reviewed_at IS NULL` (un seul rendu à corriger).
+
+**Suppression de compte** : ceux de l'élève disparaissent avec devoirs et rendus ; ceux du tuteur sont fermés et restent lisibles par l'élève.
 
 ---
 

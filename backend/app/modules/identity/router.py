@@ -19,18 +19,28 @@ from app.modules.catalog.models import Course, Lesson
 from app.modules.community.models import Comment, CourseReview
 from app.modules.identity import service
 from app.modules.identity.deps import CurrentAuth, PendingAuth
-from app.modules.identity.models import EmailTokenPurpose, UserRole, UserSession, UserStatus
+from app.modules.identity.models import (
+    DEFAULT_PREFERENCES,
+    EmailTokenPurpose,
+    User,
+    UserRole,
+    UserSession,
+    UserStatus,
+)
 from app.modules.identity.schemas import (
     CaptchaConfigOut,
     DeleteMeIn,
     ExportActivityOut,
+    ExportAssignmentOut,
     ExportCertificateOut,
     ExportCommentOut,
     ExportEnrollmentOut,
+    ExportMentorshipOut,
     ExportNotificationOut,
     ExportOut,
     ExportPaymentOut,
     ExportReviewOut,
+    ExportSubmissionOut,
     LoginIn,
     MeOut,
     MfaCodeIn,
@@ -50,6 +60,8 @@ from app.modules.identity.schemas import (
 from app.modules.learning.models import ActivityDaily, Certificate, Enrollment, LessonProgress
 from app.modules.media.garbage import discard
 from app.modules.media.service import ready_upload
+from app.modules.mentoring.lifecycle import export_rows as export_mentoring
+from app.modules.mentoring.models import Assignment, AssignmentSubmission, Mentorship
 from app.modules.notifications.models import Notification, NotificationKind
 from app.modules.notifications.outbox import enqueue_mail, process_outbox_batch
 from app.modules.payments.models import Payment
@@ -368,7 +380,8 @@ async def update_me(body: ProfilePatch, auth: CurrentAuth, db: DbSession) -> MeO
 
 @router.put("/me/preferences", response_model=MeOut)
 async def update_preferences(body: PreferencesIn, auth: CurrentAuth) -> MeOut:
-    auth.user.preferences = body.model_dump(by_alias=True)
+    current = {**DEFAULT_PREFERENCES, **(auth.user.preferences or {})}
+    auth.user.preferences = {**current, **body.model_dump(by_alias=True, exclude_none=True)}
     return service.me_out(auth.user, auth.session)
 
 
@@ -496,6 +509,47 @@ async def export_me(auth: CurrentAuth, db: DbSession) -> ExportOut:
                 .where(Notification.user_id == auth.user.id)
                 .order_by(Notification.created_at)
             )
+        ],
+        mentorships=[
+            _export_mentorship(auth.user, link, rows)
+            for link, rows in await export_mentoring(db, auth.user.id)
+        ],
+    )
+
+
+def _export_mentorship(
+    user: User, link: Mentorship, rows: list[tuple[Assignment, list[AssignmentSubmission]]]
+) -> ExportMentorshipOut:
+    is_learner = link.learner_id == user.id
+    return ExportMentorshipOut(
+        role="learner" if is_learner else "tutor",
+        goal=link.goal,
+        status=link.status.value,
+        created_at=link.created_at,
+        accepted_at=link.accepted_at,
+        ended_at=link.ended_at,
+        assignments=[
+            ExportAssignmentOut(
+                title=a.title,
+                instructions=a.instructions,
+                kind=a.kind.value,
+                status=a.status.value,
+                due_on=a.due_on,
+                created_at=a.created_at,
+                done_at=a.done_at,
+                submissions=[
+                    ExportSubmissionOut(
+                        created_at=s.created_at,
+                        body=s.body if is_learner else None,
+                        link=s.link if is_learner else None,
+                        decision=s.decision.value if s.decision else None,
+                        feedback=s.feedback,
+                        reviewed_at=s.reviewed_at,
+                    )
+                    for s in submissions
+                ],
+            )
+            for a, submissions in rows
         ],
     )
 

@@ -190,6 +190,9 @@ AUDITED_TABLES = frozenset(
         "comments",
         "course_reviews",
         "notification_outbox",
+        "mentorships",
+        "assignments",
+        "assignment_submissions",
     }
 )
 
