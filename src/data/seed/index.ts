@@ -11,6 +11,8 @@ import type {
   Enrollment,
   Lesson,
   Mentorship,
+  MentorshipMessage,
+  MessageReport,
   Module,
   Notification,
   Payment,
@@ -808,6 +810,60 @@ export function buildSeed(now: Date = new Date()): Db {
     ),
   ];
 
+  const say = (
+    id: string,
+    mentorshipId: string,
+    sender: MentorshipMessage["sender"],
+    createdAt: string,
+    body: string,
+  ): MentorshipMessage => ({ id, mentorshipId, sender, createdAt, body });
+  const messages: MentorshipMessage[] = [
+    say("ms-1", "mt-marie", "tutor", slot(-6, 19), "Ravi de vous accompagner, Marie. On vise le stage !"),
+    say(
+      "ms-2",
+      "mt-marie",
+      "learner",
+      slot(-6, 19, 20),
+      "Merci Jean. Par quoi me conseillez-vous de commencer ?",
+    ),
+    say(
+      "ms-3",
+      "mt-marie",
+      "tutor",
+      slot(-6, 19, 25),
+      "Par le nettoyage de données : c'est ce qu'on vous demandera en premier.\nJe vous prépare un devoir.",
+    ),
+    say("ms-4", "mt-marie", "learner", slot(-3, 21), "Je bloque sur les doublons, je regarde vos retours."),
+    say("ms-5", "mt-marie", "tutor", slot(-1, 9), "Bonne piste. On en parle à notre rendez-vous ?"),
+    ...learnersOfJean
+      .slice(0, 1)
+      .flatMap((u) => [
+        say("ms-6", `mt-${u.id}`, "tutor", slot(-2, 10), "Votre graphique avance ?"),
+        say("ms-7", `mt-${u.id}`, "learner", slot(-1, 20, 5), "Oui, je viens de le rendre !"),
+      ]),
+    ...learnersOfJean
+      .slice(1, 2)
+      .flatMap((u) => [
+        say("ms-8", `mt-${u.id}`, "learner", slot(-4, 18), "Vos devoirs sont nuls, comme vos cours."),
+        say("ms-9", `mt-${u.id}`, "learner", slot(-4, 18, 10), "Pardon, j'étais énervé."),
+      ]),
+  ];
+  const messageReports: MessageReport[] = messages
+    .filter((m) => m.id === "ms-8")
+    .map((m) => ({
+      id: "rp-1",
+      messageId: m.id,
+      reason: "Ton agressif, je préfère vous prévenir.",
+      messageBody: m.body,
+      createdAt: slot(-3, 9),
+      status: "open",
+    }));
+  for (const link of mentorships) {
+    if (link.status !== "active") continue;
+    link.tutorReadAt = link.id === "mt-marie" ? slot(-3, 21) : slot(-3, 9);
+    link.learnerReadAt = slot(-3, 21);
+  }
+
   return {
     version: DB_VERSION,
     users,
@@ -825,5 +881,7 @@ export function buildSeed(now: Date = new Date()): Db {
     mentorships,
     assignments,
     appointments,
+    messages,
+    messageReports,
   };
 }

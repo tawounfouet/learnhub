@@ -428,7 +428,7 @@ Rappels d'apprentissage envoyés, pour n'en envoyer qu'un par jour local.
 
 ## Accompagnement
 
-Lien entre un formateur (tuteur) et un apprenant (élève), devoirs, rendus et rendez-vous. Migrations `0021_mentoring` et `0022_appointments`.
+Lien entre un formateur (tuteur) et un apprenant (élève), devoirs, rendus, rendez-vous et messages. Migrations `0021_mentoring`, `0022_appointments` et `0023_messages`.
 
 ### `mentorships`
 
@@ -443,6 +443,7 @@ Lien entre un formateur (tuteur) et un apprenant (élève), devoirs, rendus et r
 | `accepted_at` | `timestamptz` | oui | Acceptation, et attestation de majorité de l'élève |
 | `ended_at` | `timestamptz` | oui | Renseigné si et seulement si `ended` |
 | `ended_by` | `uuid` | oui | → `users.id`, `ON DELETE SET NULL` ; nul pour une fermeture automatique |
+| `tutor_read_at`, `learner_read_at` | `timestamptz` | oui | Messagerie : date du dernier message lu par chacun |
 
 **Index** : unique partiel `(tutor_id, learner_id) WHERE status <> 'ended'` (un seul lien ouvert par couple) ; `(tutor_id, status)` ; `(learner_id, status)`.
 
@@ -505,9 +506,37 @@ Rappels de la veille envoyés, au plus un par jour local et par personne.
 | `local_day` | `date` | non | Jour d'envoi, dans le fuseau de la personne |
 | `sent_at` | `timestamptz` | non | |
 
-**Suppression de compte** : les liens de l'élève disparaissent avec devoirs, rendus et rendez-vous ; ceux du tuteur sont fermés et restent lisibles par l'élève.
+### `mentorship_messages`
 
-**Conservation** : un lien terminé est effacé 12 mois après sa fin, avec ses devoirs, ses rendus et ses rendez-vous (tâche nocturne du worker).
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | `uuid` | non | Clé primaire |
+| `mentorship_id` | `uuid` | non | → `mentorships.id`, `ON DELETE CASCADE` |
+| `sender` | `mentoring_side` | non | `tutor` ou `learner` |
+| `body` | `text` | non | 2 000 caractères au plus ; vide si et seulement si le message a été retiré |
+| `created_at` | `timestamptz` | non | |
+| `removed_by` | `message_removal` | oui | `author` ou `moderation` |
+
+**Index** : `(mentorship_id, created_at, id)`.
+
+### `message_reports`
+
+| Colonne | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | `uuid` | non | Clé primaire |
+| `message_id` | `uuid` | non | → `mentorship_messages.id`, `ON DELETE CASCADE` ; unique |
+| `reason` | `text` | non | 5 à 500 caractères |
+| `message_body` | `text` | non | Copie du texte au moment du signalement |
+| `created_at` | `timestamptz` | non | |
+| `status` | `report_status` | non | `open` par défaut, puis `removed` ou `dismissed` |
+| `resolved_at` | `timestamptz` | oui | Renseigné si et seulement si le signalement est traité |
+| `resolved_by` | `uuid` | oui | → `users.id`, `ON DELETE SET NULL` |
+
+**Index** : `message_id` (unique) ; `(status, created_at)`.
+
+**Suppression de compte** : les liens de l'élève disparaissent avec devoirs, rendus, rendez-vous, messages et signalements ; ceux du tuteur sont fermés et restent lisibles par l'élève.
+
+**Conservation** : un lien terminé est effacé 12 mois après sa fin, avec ses devoirs, ses rendus, ses rendez-vous, ses messages et leurs signalements (tâche nocturne du worker).
 
 ---
 

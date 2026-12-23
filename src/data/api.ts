@@ -61,6 +61,7 @@ import { gradeLocally } from "@/domain/quiz";
 import { mutate, newId, query } from "./mockDb";
 import {
   closeMentorships,
+  logAudit,
   NotFoundError,
   publicUser,
   requireUser,
@@ -74,6 +75,7 @@ import {
 export { NotFoundError, ValidationError, type PublicUser } from "./mockHelpers";
 export * from "./mentoring";
 export * from "./appointments";
+export * from "./messages";
 
 function requireCourse(db: Db, id: string): Course {
   const c = db.courses.find((x) => x.id === id);
@@ -1312,25 +1314,6 @@ export function setCourseArchived(instructorId: string, courseId: string, archiv
 
 // ---------- Administration ----------
 
-/** Démonstration : les actions sont attribuées au premier compte admin. */
-function logAudit(
-  db: Db,
-  action: string,
-  targetType: AuditEntry["targetType"],
-  targetId: string,
-  details: Record<string, unknown> = {},
-) {
-  db.audit.unshift({
-    id: newId("a"),
-    actorId: db.users.find((u) => u.role === "admin")?.id,
-    action,
-    targetType,
-    targetId,
-    details,
-    createdAt: new Date().toISOString(),
-  });
-}
-
 /** Action d'une personne précise (formateur ou admin) ; `null` : la tâche de fond. */
 function logAuditAs(
   db: Db,
@@ -1525,6 +1508,13 @@ export function listAuditLog(filter: AuditFilter = {}): Promise<AuditEntryView[]
           const p = db.payments.find((x) => x.id === e.targetId);
           const c = p && db.courses.find((x) => x.id === p.courseId);
           if (p && c) targetLabel = `Achat de « ${c.title} » par ${fullName(publicUser(db, p.userId))}`;
+        }
+        if (e.targetType === "message_report") {
+          const report = db.messageReports.find((x) => x.id === e.targetId);
+          const m = db.messages.find((x) => x.id === report?.messageId);
+          const link = db.mentorships.find((x) => x.id === m?.mentorshipId);
+          if (m && link)
+            targetLabel = `Message de ${fullName(publicUser(db, m.sender === "tutor" ? link.tutorId : link.learnerId))}`;
         }
         if (e.targetType === "review") {
           const r = db.reviews.find((x) => x.id === e.targetId);

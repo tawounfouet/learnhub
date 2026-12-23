@@ -1,4 +1,4 @@
-import type { Db, User } from "@/domain/types";
+import type { AuditEntry, Db, User } from "@/domain/types";
 import { newId } from "./mockDb";
 
 // Erreurs et accès communs aux fonctions de la démo (`api.ts`, `mentoring.ts`).
@@ -84,4 +84,23 @@ export function closeMentorships(db: Db, userId: string) {
       toLearner ? "/mentoring" : "/studio/mentoring",
     );
   }
+}
+
+/** Démonstration : les actions sont attribuées au premier compte admin. */
+export function logAudit(
+  db: Db,
+  action: string,
+  targetType: AuditEntry["targetType"],
+  targetId: string,
+  details: Record<string, unknown> = {},
+) {
+  db.audit.unshift({
+    id: newId("a"),
+    actorId: db.users.find((u) => u.role === "admin")?.id,
+    action,
+    targetType,
+    targetId,
+    details,
+    createdAt: new Date().toISOString(),
+  });
 }

@@ -834,6 +834,7 @@ test("accompagnement : proposition acceptée, devoir rendu puis validé avec l'A
   page,
 }) => {
   test.skip(!SEED_PASSWORD, "LH_SEED_PASSWORD est requis");
+  test.slow(); // une dizaine de connexions : devoir, rendez-vous et messages
   const as = async (email: string, path: string) => {
     await page.context().clearCookies();
     await login(page, email, SEED_PASSWORD);
@@ -901,6 +902,24 @@ test("accompagnement : proposition acceptée, devoir rendu puis validé avec l'A
   await page.getByRole("link", { name: "Suivi" }).click();
   await mentee.click();
   await expect(page.getByRole("region", { name: "Prochains rendez-vous" })).toBeVisible();
+  await page.getByRole("link", { name: title }).click();
+
+  // Messagerie : question de l'élève, réponse du tuteur, puis lecture.
+  await as(learner, "/mentoring/messages");
+  await page.getByRole("link", { name: /Jean Martin/ }).click();
+  await page.getByLabel("Votre message à Jean Martin").fill(`Question sur ${title}`);
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByRole("log").getByText(`Question sur ${title}`)).toBeVisible();
+  await as(tutor, "/studio/mentoring");
+  await page.getByRole("link", { name: /^Messages \d+ non lus?$/ }).click();
+  await page.getByRole("link", { name: /Marie Dupont/ }).click();
+  await expect(page.getByRole("log").getByText(`Question sur ${title}`)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
+  await page.getByLabel("Votre message à Marie Dupont").fill("On en parle jeudi.");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByRole("log").getByText("On en parle jeudi.")).toBeVisible();
+  await page.getByRole("link", { name: "Suivi" }).click();
+  await mentee.click();
   await page.getByRole("link", { name: title }).click();
 
   // Devoir supprimé : retour à la fiche de l'élève.

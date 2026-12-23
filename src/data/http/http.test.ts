@@ -648,6 +648,15 @@ describe("erreurs et session", () => {
       "answerAppointment",
       "cancelAppointment",
       "setMeetingUrl",
+      "listConversations",
+      "listMessages",
+      "sendMentoringMessage",
+      "markConversationRead",
+      "deleteMessage",
+      "reportMessage",
+      "listMessageReports",
+      "openMessageReport",
+      "resolveMessageReport",
     ]);
     // Plus aucune fonction en attente : le mode réel couvre tous les écrans (J3).
     expect(Object.keys(httpApi).filter((name) => !LIVE_FUNCTIONS.includes(name))).toEqual([]);

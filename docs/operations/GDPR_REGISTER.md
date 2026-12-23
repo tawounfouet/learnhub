@@ -93,13 +93,13 @@
 
 | | |
 | --- | --- |
-| Finalité | Suivi d'un apprenant par le formateur d'un cours qu'il suit : objectif, devoirs, travaux rendus, retours, rendez-vous |
+| Finalité | Suivi d'un apprenant par le formateur d'un cours qu'il suit : objectif, devoirs, travaux rendus, retours, rendez-vous, messages et leur modération |
 | Base légale | Exécution du contrat, après acceptation de l'accompagnement par l'élève (à valider) |
 | Personnes | Apprenants adultes (majorité attestée à l'acceptation), formateurs |
-| Données | Objectif, consignes, échéances, textes et liens rendus, corrections, rendez-vous (objet, horaire, lien de visioconférence externe), dates. Le tuteur voit la progression dans ses propres cours seulement. Champs libres : ne pas y demander de données sensibles |
-| Destinataires | Les deux personnes du lien ; le tuteur perd l'accès dès la fin. Le back-office n'affiche que les états et les dates |
-| Conservation | Accompagnement en cours, puis 12 mois après sa fin (purge nocturne). Suppression du compte de l'élève : effacement immédiat. Suppression de celui du tuteur : l'élève garde son travail |
-| Tables | `mentorships`, `assignments`, `assignment_submissions`, `appointments`, `mentoring_reminders` |
+| Données | Objectif, consignes, échéances, textes et liens rendus, corrections, rendez-vous (objet, horaire, lien de visioconférence externe), messages, signalements (motif et copie du message), dates de lecture. Le tuteur voit la progression dans ses propres cours seulement. Champs libres : ne pas y demander de données sensibles |
+| Destinataires | Les deux personnes du lien ; le tuteur perd l'accès dès la fin. Un administrateur lit un message seulement s'il est signalé, et chaque lecture est inscrite au journal d'audit. Le back-office n'affiche que les états et les dates. Les e-mails de notification ne contiennent pas le texte des messages |
+| Conservation | Accompagnement en cours, puis 12 mois après sa fin (purge nocturne). Suppression du compte de l'élève : effacement immédiat. Suppression de celui du tuteur : l'élève garde son travail et la conversation. Message supprimé par son auteur : texte effacé aussitôt, sauf la copie d'un message signalé, gardée aussi longtemps que l'accompagnement |
+| Tables | `mentorships`, `assignments`, `assignment_submissions`, `appointments`, `mentoring_reminders`, `mentorship_messages`, `message_reports` |
 
 ## Sous-traitants
 

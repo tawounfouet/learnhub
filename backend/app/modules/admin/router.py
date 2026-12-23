@@ -9,7 +9,7 @@ from app.core.db import DbSession
 from app.core.errors import validation_error
 from app.core.mail import Mailer, get_mailer
 from app.core.tasks import Tasks
-from app.modules.admin import audit_log, dashboard, moderation, reviews, users
+from app.modules.admin import audit_log, dashboard, message_reports, moderation, reviews, users
 from app.modules.admin.schemas import (
     AdminDashboardOut,
     AdminReportsOut,
@@ -18,9 +18,12 @@ from app.modules.admin.schemas import (
     AdminUserOut,
     AdminUserPage,
     AuditPage,
+    MessageReportDetailOut,
+    MessageReportPage,
     ModerationCourseOut,
     ModerationIn,
     NewUserIn,
+    ReportDecisionIn,
     ReviewPatchIn,
     UserPatchIn,
 )
@@ -87,6 +90,30 @@ async def set_review_hidden(
     review_id: uuid.UUID, body: ReviewPatchIn, auth: AdminAuth, db: DbSession
 ) -> AdminReviewOut:
     return await reviews.set_hidden(db, auth.user, review_id, body)
+
+
+@router.get("/message-reports", response_model=MessageReportPage)
+async def list_message_reports(
+    auth: AdminAuth,
+    db: DbSession,
+    state: Literal["open", "resolved"] = "open",
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+) -> MessageReportPage:
+    """Signalements, sans le texte des messages."""
+    return await message_reports.list_reports(db, state=state, cursor=cursor)
+
+
+@router.post("/message-reports/{report_id}/open", response_model=MessageReportDetailOut)
+async def open_message_report(report_id: uuid.UUID, auth: AdminAuth, db: DbSession) -> MessageReportDetailOut:
+    """Affiche le message signalé. Chaque lecture est inscrite au journal d'audit."""
+    return await message_reports.open_report(db, auth.user, report_id)
+
+
+@router.post("/message-reports/{report_id}/resolve", response_model=MessageReportDetailOut)
+async def resolve_message_report(
+    report_id: uuid.UUID, body: ReportDecisionIn, auth: AdminAuth, db: DbSession, notifier: NotifierDep
+) -> MessageReportDetailOut:
+    return await message_reports.resolve(db, auth.user, report_id, body.decision, notifier)
 
 
 @router.get("/audit-log", response_model=AuditPage)

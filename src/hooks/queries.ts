@@ -1,5 +1,11 @@
 import { isLiveApi } from "@/lib/runtime";
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { api } from "@/data/backend";
 import type {
   AppointmentInput,
@@ -12,6 +18,7 @@ import type {
   AuditFilter,
   CourseDraft,
   ModerationDecision,
+  ReportState,
   NewUserInput,
   ProfileInput,
   ReviewInput,
@@ -58,6 +65,10 @@ export const keys = {
   myAssignments: (userId: string) => ["my-assignments", userId] as QueryKey,
   myAssignment: (userId: string, id: string) => ["my-assignment", userId, id] as QueryKey,
   appointments: (userId: string, side: MentoringSide) => ["appointments", userId, side] as QueryKey,
+  conversations: (userId: string, side: MentoringSide) => ["conversations", userId, side] as QueryKey,
+  messages: (userId: string, side: MentoringSide, mentorshipId: string) =>
+    ["messages", userId, side, mentorshipId] as QueryKey,
+  messageReports: (state: ReportState) => ["message-reports", state] as QueryKey,
   mentees: (userId: string) => ["mentees", userId] as QueryKey,
   givenAssignments: (userId: string, mentorshipId?: string) =>
     ["given-assignments", userId, mentorshipId ?? "all"] as QueryKey,
@@ -512,6 +523,83 @@ export function useSetMeetingUrl(side: MentoringSide) {
   const { userId } = useDemoSession();
   return useAppMutation((v: { appointmentId: string; meetingUrl: string }) =>
     api.setMeetingUrl(userId, side, v.appointmentId, v.meetingUrl),
+  );
+}
+
+/** Conversations, relues chaque minute avec l'API réelle. */
+export function useConversations(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useQuery({
+    queryKey: keys.conversations(userId, side),
+    queryFn: () => api.listConversations(userId, side),
+    refetchInterval: isLiveApi ? 60_000 : false,
+  });
+}
+
+/** Messages d'une conversation, relus toutes les 10 secondes tant qu'elle est ouverte à l'écran. */
+export function useMessages(side: MentoringSide, mentorshipId: string) {
+  const { userId } = useDemoSession();
+  return useInfiniteQuery({
+    queryKey: keys.messages(userId, side, mentorshipId),
+    queryFn: ({ pageParam }) => api.listMessages(userId, side, mentorshipId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor,
+    refetchInterval: isLiveApi ? 10_000 : false,
+  });
+}
+
+/** Mutation de la messagerie : seules les conversations et les notifications sont relues. */
+function useMessageMutation<TVars>(fn: (vars: TVars) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all(
+        ["conversations", "messages", "notifications"].map((key) =>
+          qc.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
+  });
+}
+
+export function useSendMentoringMessage(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useMessageMutation((v: { mentorshipId: string; body: string }) =>
+    api.sendMentoringMessage(userId, side, v.mentorshipId, v.body),
+  );
+}
+
+export function useMarkConversationRead(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useMessageMutation((v: { mentorshipId: string; messageId: string }) =>
+    api.markConversationRead(userId, side, v.mentorshipId, v.messageId),
+  );
+}
+
+export function useDeleteMessage(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useMessageMutation((messageId: string) => api.deleteMessage(userId, side, messageId));
+}
+
+export function useReportMessage(side: MentoringSide) {
+  const { userId } = useDemoSession();
+  return useMessageMutation((v: { messageId: string; reason: string }) =>
+    api.reportMessage(userId, side, v.messageId, v.reason),
+  );
+}
+
+export function useMessageReports(state: ReportState) {
+  return useQuery({ queryKey: keys.messageReports(state), queryFn: () => api.listMessageReports(state) });
+}
+
+/** Mutation et non requête : chaque lecture est inscrite au journal d'audit, donc jamais relancée seule. */
+export function useOpenMessageReport() {
+  return useAppMutation((reportId: string) => api.openMessageReport(reportId));
+}
+
+export function useResolveMessageReport() {
+  return useAppMutation((v: { reportId: string; decision: "removed" | "dismissed" }) =>
+    api.resolveMessageReport(v.reportId, v.decision),
   );
 }
 

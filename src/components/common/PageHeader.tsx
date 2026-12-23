@@ -55,7 +55,11 @@ export function PageHeader({ title, description, actions, breadcrumbs, documentT
           <h1 className="text-balance text-2xl font-bold text-foreground">{title}</h1>
           {description && <div className="mt-1 text-muted-foreground">{description}</div>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:max-w-[75%] sm:justify-end">
+            {actions}
+          </div>
+        )}
       </div>
     </header>
   );

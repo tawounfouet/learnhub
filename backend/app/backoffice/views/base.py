@@ -194,6 +194,8 @@ AUDITED_TABLES = frozenset(
         "assignments",
         "assignment_submissions",
         "appointments",
+        "mentorship_messages",
+        "message_reports",
     }
 )
 

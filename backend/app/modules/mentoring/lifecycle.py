@@ -17,6 +17,7 @@ from app.modules.mentoring.models import (
     Assignment,
     AssignmentSubmission,
     Mentorship,
+    MentorshipMessage,
     MentorshipStatus,
 )
 from app.modules.notifications.models import Notification, NotificationKind
@@ -83,16 +84,21 @@ async def erase_user(db: AsyncSession, user_id: uuid.UUID, now: datetime | None 
 
 
 async def purge_ended(db: AsyncSession, now: datetime) -> int:
-    """Efface les liens terminés depuis plus de 12 mois, avec leurs devoirs, rendus et rendez-vous."""
+    """Efface les liens terminés depuis plus de 12 mois, avec tout ce qui s'y rattache."""
     result = await db.execute(delete(Mentorship).where(Mentorship.ended_at < now - RETENTION))
     return int(getattr(result, "rowcount", 0) or 0)
 
 
-ExportRow = tuple[Mentorship, list[tuple[Assignment, list[AssignmentSubmission]]], list[Appointment]]
+ExportRow = tuple[
+    Mentorship,
+    list[tuple[Assignment, list[AssignmentSubmission]]],
+    list[Appointment],
+    list[MentorshipMessage],
+]
 
 
 async def export_rows(db: AsyncSession, user_id: uuid.UUID) -> list[ExportRow]:
-    """Liens de la personne, avec leurs devoirs, rendus et rendez-vous (droit d'accès RGPD)."""
+    """Liens de la personne, avec devoirs, rendus, rendez-vous et messages (droit d'accès RGPD)."""
     links = list(
         await db.scalars(
             select(Mentorship)
@@ -125,7 +131,22 @@ async def export_rows(db: AsyncSession, user_id: uuid.UUID) -> list[ExportRow]:
         .order_by(Appointment.starts_at, Appointment.id)
     ):
         appointments[appointment.mentorship_id].append(appointment)
+    messages: dict[uuid.UUID, list[MentorshipMessage]] = defaultdict(list)
+    for message in await db.scalars(
+        select(MentorshipMessage)
+        .where(
+            MentorshipMessage.mentorship_id.in_([link.id for link in links]),
+            MentorshipMessage.removed_by.is_(None),
+        )
+        .order_by(MentorshipMessage.created_at, MentorshipMessage.id)
+    ):
+        messages[message.mentorship_id].append(message)
     return [
-        (link, [(a, submissions[a.id]) for a in assignments[link.id]], appointments[link.id])
+        (
+            link,
+            [(a, submissions[a.id]) for a in assignments[link.id]],
+            appointments[link.id],
+            messages[link.id],
+        )
         for link in links
     ]

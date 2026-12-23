@@ -1129,6 +1129,95 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/instructor/conversations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Conversations As Tutor */
+    get: operations["list_conversations_as_tutor_api_v1_instructor_conversations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/conversations/{mentorship_id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Messages As Tutor
+     * @description Messages de la conversation, les plus récents d'abord.
+     */
+    get: operations["list_messages_as_tutor_api_v1_instructor_conversations__mentorship_id__messages_get"];
+    put?: never;
+    /** Send Message As Tutor */
+    post: operations["send_message_as_tutor_api_v1_instructor_conversations__mentorship_id__messages_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/conversations/{mentorship_id}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Mark Conversation Read As Tutor */
+    put: operations["mark_conversation_read_as_tutor_api_v1_instructor_conversations__mentorship_id__read_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/messages/{message_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Message As Tutor */
+    delete: operations["delete_message_as_tutor_api_v1_instructor_messages__message_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/messages/{message_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report Message As Tutor */
+    post: operations["report_message_as_tutor_api_v1_instructor_messages__message_id__report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/mentorships": {
     parameters: {
       query?: never;
@@ -1339,6 +1428,95 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/conversations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Conversations As Learner */
+    get: operations["list_conversations_as_learner_api_v1_me_conversations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/conversations/{mentorship_id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Messages As Learner
+     * @description Messages de la conversation, les plus récents d'abord.
+     */
+    get: operations["list_messages_as_learner_api_v1_me_conversations__mentorship_id__messages_get"];
+    put?: never;
+    /** Send Message As Learner */
+    post: operations["send_message_as_learner_api_v1_me_conversations__mentorship_id__messages_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/conversations/{mentorship_id}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Mark Conversation Read As Learner */
+    put: operations["mark_conversation_read_as_learner_api_v1_me_conversations__mentorship_id__read_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/messages/{message_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Message As Learner */
+    delete: operations["delete_message_as_learner_api_v1_me_messages__message_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/messages/{message_id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report Message As Learner */
+    post: operations["report_message_as_learner_api_v1_me_messages__message_id__report_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/moderation/courses": {
     parameters: {
       query?: never;
@@ -1440,6 +1618,63 @@ export interface paths {
     head?: never;
     /** Set Review Hidden */
     patch: operations["set_review_hidden_api_v1_admin_reviews__review_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/admin/message-reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Message Reports
+     * @description Signalements, sans le texte des messages.
+     */
+    get: operations["list_message_reports_api_v1_admin_message_reports_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/message-reports/{report_id}/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open Message Report
+     * @description Affiche le message signalé. Chaque lecture est inscrite au journal d'audit.
+     */
+    post: operations["open_message_report_api_v1_admin_message_reports__report_id__open_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/message-reports/{report_id}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resolve Message Report */
+    post: operations["resolve_message_report_api_v1_admin_message_reports__report_id__resolve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/admin/audit-log": {
@@ -2462,6 +2697,20 @@ export interface components {
       /** Certificateid */
       certificateId?: string | null;
     };
+    /** ConversationOut */
+    ConversationOut: {
+      /**
+       * Mentorshipid
+       * Format: uuid
+       */
+      mentorshipId: string;
+      tutor: components["schemas"]["PublicUserOut"];
+      learner: components["schemas"]["PublicUserOut"];
+      status: components["schemas"]["MentorshipStatus"];
+      /** Unreadcount */
+      unreadCount: number;
+      lastMessage: components["schemas"]["MessageOut"] | null;
+    };
     /** CourseBulkIn */
     CourseBulkIn: {
       /** Ids */
@@ -2884,6 +3133,20 @@ export interface components {
       assignments: components["schemas"]["ExportAssignmentOut"][];
       /** Appointments */
       appointments: components["schemas"]["ExportAppointmentOut"][];
+      /** Messages */
+      messages: components["schemas"]["ExportMessageOut"][];
+    };
+    /** ExportMessageOut */
+    ExportMessageOut: {
+      /** Sender */
+      sender: string;
+      /** Body */
+      body: string;
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
     };
     /** ExportNotificationOut */
     ExportNotificationOut: {
@@ -3412,10 +3675,94 @@ export interface components {
      * @enum {string}
      */
     MentorshipStatus: "pending" | "active" | "ended";
-    /** MessageIn */
-    MessageIn: {
+    /** MessageOut */
+    MessageOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      sender: components["schemas"]["MentoringSide"];
       /** Body */
       body: string;
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      removedBy: components["schemas"]["MessageRemoval"] | null;
+      /** Reported */
+      reported: boolean;
+    };
+    /** MessagePage */
+    MessagePage: {
+      /** Items */
+      items: components["schemas"]["MessageOut"][];
+      /** Nextcursor */
+      nextCursor: string | null;
+    };
+    /**
+     * MessageRemoval
+     * @enum {string}
+     */
+    MessageRemoval: "author" | "moderation";
+    /** MessageReportDetailOut */
+    MessageReportDetailOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      author: components["schemas"]["PublicUserOut"];
+      reporter: components["schemas"]["PublicUserOut"];
+      /** Reason */
+      reason: string;
+      status: components["schemas"]["ReportStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Resolvedat */
+      resolvedAt: string | null;
+      /** Messagebody */
+      messageBody: string;
+      /**
+       * Messagesentat
+       * Format: date-time
+       */
+      messageSentAt: string;
+      messageRemovedBy: components["schemas"]["MessageRemoval"] | null;
+    };
+    /**
+     * MessageReportOut
+     * @description Sans le texte du message : il s'ouvre à part, avec une trace au journal d'audit.
+     */
+    MessageReportOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      author: components["schemas"]["PublicUserOut"];
+      reporter: components["schemas"]["PublicUserOut"];
+      /** Reason */
+      reason: string;
+      status: components["schemas"]["ReportStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+      /** Resolvedat */
+      resolvedAt: string | null;
+    };
+    /** MessageReportPage */
+    MessageReportPage: {
+      /** Items */
+      items: components["schemas"]["MessageReportOut"][];
+      /** Nextcursor */
+      nextCursor: string | null;
     };
     /** MfaCodeIn */
     MfaCodeIn: {
@@ -3807,6 +4154,17 @@ export interface components {
       /** Explanation */
       explanation: string;
     };
+    /**
+     * ReadIn
+     * @description Dernier message affiché : un message arrivé entre-temps reste non lu.
+     */
+    ReadIn: {
+      /**
+       * Messageid
+       * Format: uuid
+       */
+      messageId: string;
+    };
     /** ReadinessOut */
     ReadinessOut: {
       /**
@@ -3912,6 +4270,19 @@ export interface components {
       /** Revenuecents */
       revenueCents: number;
     };
+    /** ReportDecisionIn */
+    ReportDecisionIn: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "removed" | "dismissed";
+    };
+    /** ReportIn */
+    ReportIn: {
+      /** Reason */
+      reason: string;
+    };
     /**
      * ReportInstructorOut
      * @description Base du reversement : net hors taxes des ventes de ses cours, mois par mois.
@@ -3961,6 +4332,11 @@ export interface components {
       newUsers: number;
       money: components["schemas"]["ReportMoneyOut"];
     };
+    /**
+     * ReportStatus
+     * @enum {string}
+     */
+    ReportStatus: "open" | "removed" | "dismissed";
     /**
      * ReportTotalOut
      * @description Montants d'une période : ventes encaissées (TTC, TVA), remboursements (TTC), net hors taxes.
@@ -4478,6 +4854,11 @@ export interface components {
       /** Youtubeid */
       youtubeId?: string | null;
     };
+    /** MessageIn */
+    app__modules__instructor__schemas__MessageIn: {
+      /** Body */
+      body: string;
+    };
     /** QuizQuestionOut */
     app__modules__instructor__schemas__QuizQuestionOut: {
       /**
@@ -4544,6 +4925,11 @@ export interface components {
       url: string;
       /** Sizebytes */
       sizeBytes?: number | null;
+    };
+    /** MessageIn */
+    app__modules__mentoring__schemas__MessageIn: {
+      /** Body */
+      body: string;
     };
   };
   responses: never;
@@ -6221,7 +6607,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["MessageIn"];
+        "application/json": components["schemas"]["app__modules__instructor__schemas__MessageIn"];
       };
     };
     responses: {
@@ -6778,6 +7164,189 @@ export interface operations {
       };
     };
   };
+  list_conversations_as_tutor_api_v1_instructor_conversations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConversationOut"][];
+        };
+      };
+    };
+  };
+  list_messages_as_tutor_api_v1_instructor_conversations__mentorship_id__messages_get: {
+    parameters: {
+      query?: {
+        cursor?: string | null;
+      };
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessagePage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_message_as_tutor_api_v1_instructor_conversations__mentorship_id__messages_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["app__modules__mentoring__schemas__MessageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_conversation_read_as_tutor_api_v1_instructor_conversations__mentorship_id__read_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReadIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_message_as_tutor_api_v1_instructor_messages__message_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_message_as_tutor_api_v1_instructor_messages__message_id__report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_mentorships_api_v1_me_mentorships_get: {
     parameters: {
       query?: never;
@@ -7163,6 +7732,189 @@ export interface operations {
       };
     };
   };
+  list_conversations_as_learner_api_v1_me_conversations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConversationOut"][];
+        };
+      };
+    };
+  };
+  list_messages_as_learner_api_v1_me_conversations__mentorship_id__messages_get: {
+    parameters: {
+      query?: {
+        cursor?: string | null;
+      };
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessagePage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_message_as_learner_api_v1_me_conversations__mentorship_id__messages_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["app__modules__mentoring__schemas__MessageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_conversation_read_as_learner_api_v1_me_conversations__mentorship_id__read_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReadIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_message_as_learner_api_v1_me_messages__message_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  report_message_as_learner_api_v1_me_messages__message_id__report_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        message_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   moderation_courses_api_v1_admin_moderation_courses_get: {
     parameters: {
       query?: never;
@@ -7375,6 +8127,104 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AdminReviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_message_reports_api_v1_admin_message_reports_get: {
+    parameters: {
+      query?: {
+        state?: "open" | "resolved";
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageReportPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  open_message_report_api_v1_admin_message_reports__report_id__open_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        report_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageReportDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resolve_message_report_api_v1_admin_message_reports__report_id__resolve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        report_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageReportDetailOut"];
         };
       };
       /** @description Validation Error */

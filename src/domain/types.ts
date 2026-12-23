@@ -292,6 +292,9 @@ export interface Mentorship {
   endedAt?: string;
   /** Absent : fermé automatiquement (changement de rôle). */
   endedById?: string;
+  /** Messagerie : date du dernier message lu par chacun. */
+  tutorReadAt?: string;
+  learnerReadAt?: string;
 }
 
 export interface Submission {
@@ -338,6 +341,30 @@ export interface Appointment {
   createdAt: string;
 }
 
+/** Message de la conversation d'un accompagnement. Retiré : `body` est vide. */
+export interface MentorshipMessage {
+  id: string;
+  mentorshipId: string;
+  sender: MentoringSide;
+  body: string;
+  createdAt: string;
+  removedBy?: MessageRemoval;
+}
+
+export type MessageRemoval = "author" | "moderation";
+export type ReportStatus = "open" | "removed" | "dismissed";
+
+export interface MessageReport {
+  id: string;
+  messageId: string;
+  reason: string;
+  /** Copie : lisible par la modération même si l'auteur supprime son message. */
+  messageBody: string;
+  createdAt: string;
+  status: ReportStatus;
+  resolvedAt?: string;
+}
+
 export interface Db {
   version: number;
   users: User[];
@@ -355,4 +382,6 @@ export interface Db {
   mentorships: Mentorship[];
   assignments: Assignment[];
   appointments: Appointment[];
+  messages: MentorshipMessage[];
+  messageReports: MessageReport[];
 }

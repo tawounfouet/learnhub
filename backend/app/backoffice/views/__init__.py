@@ -23,6 +23,8 @@ from app.backoffice.views.mentoring import (
     AssignmentAdmin,
     AssignmentSubmissionAdmin,
     MentorshipAdmin,
+    MentorshipMessageAdmin,
+    MessageReportAdmin,
 )
 from app.backoffice.views.money import PaymentAdmin
 from app.backoffice.views.operations import (
@@ -56,6 +58,8 @@ ALL_VIEWS = [
     AssignmentAdmin,
     AssignmentSubmissionAdmin,
     AppointmentAdmin,
+    MentorshipMessageAdmin,
+    MessageReportAdmin,
     PaymentAdmin,
     NotificationAdmin,
     ReminderAdmin,

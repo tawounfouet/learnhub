@@ -14,6 +14,7 @@ from app.modules.mentoring.models import (
     AssignmentStatus,
     MentoringSide,
     MentorshipStatus,
+    MessageRemoval,
     SubmissionDecision,
 )
 
@@ -84,6 +85,20 @@ class MeetingUrlIn(CamelModel):
     """`null` retire le lien."""
 
     meeting_url: HttpsUrl | None
+
+
+class MessageIn(CamelModel):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class ReadIn(CamelModel):
+    """Dernier message affiché : un message arrivé entre-temps reste non lu."""
+
+    message_id: uuid.UUID
+
+
+class ReportIn(CamelModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
 
 
 # ---------- Sorties ----------
@@ -191,3 +206,27 @@ class AppointmentOut(CamelModel):
 class AppointmentPage(CamelModel):
     items: list[AppointmentOut]
     next_cursor: str | None
+
+
+class MessageOut(CamelModel):
+    id: uuid.UUID
+    sender: MentoringSide
+    body: str  # vide si le message a été retiré
+    created_at: datetime
+    removed_by: MessageRemoval | None
+    # Signalé par la personne qui lit. L'auteur d'un message n'est pas prévenu d'un signalement.
+    reported: bool
+
+
+class MessagePage(CamelModel):
+    items: list[MessageOut]
+    next_cursor: str | None
+
+
+class ConversationOut(CamelModel):
+    mentorship_id: uuid.UUID
+    tutor: PublicUserOut
+    learner: PublicUserOut
+    status: MentorshipStatus  # `ended` : lecture seule
+    unread_count: int
+    last_message: MessageOut | None
