@@ -17,6 +17,7 @@ import { client, unwrap } from "@/data/http/client";
 import { isLiveApi } from "@/lib/runtime";
 import { useCurrentUser, useUpdatePreferences } from "@/hooks/queries";
 import type { NotificationPreferences, User as UserT } from "@/domain/types";
+import { downloadFile } from "@/lib/download";
 import { errorMessage } from "@/lib/errors";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 
@@ -45,7 +46,7 @@ const PREFS: { key: keyof NotificationPreferences; title: string; description: s
   {
     key: "mentoring",
     title: "Accompagnement",
-    description: "Propositions d'accompagnement, devoirs et corrections.",
+    description: "Propositions d'accompagnement, devoirs, corrections et rendez-vous.",
   },
   { key: "promotions", title: "Offres et promotions", description: "Réductions sur les cours payants." },
   {
@@ -134,15 +135,8 @@ function NotificationSettings({ user }: { user: UserT }) {
 async function downloadMyData() {
   try {
     const data = await unwrap(client.GET("/api/v1/me/export"));
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `learnhub-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    const day = new Date().toISOString().slice(0, 10);
+    downloadFile(`learnhub-mes-donnees-${day}.json`, [JSON.stringify(data, null, 2)], "application/json");
   } catch (e) {
     toast.error("Téléchargement impossible", { description: errorMessage(e) });
   }

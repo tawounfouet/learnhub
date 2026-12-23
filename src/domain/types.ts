@@ -321,6 +321,23 @@ export interface Assignment {
   submissions: Submission[];
 }
 
+/** `declined` : refusé par l'autre personne ; `cancelled` : retiré ou annulé. */
+export type AppointmentStatus = "proposed" | "confirmed" | "declined" | "cancelled";
+export type MentoringSide = "tutor" | "learner";
+
+export interface Appointment {
+  id: string;
+  mentorshipId: string;
+  proposedBy: MentoringSide;
+  title: string;
+  startsAt: string;
+  durationMinutes: number;
+  /** Visioconférence choisie par les participants. */
+  meetingUrl?: string;
+  status: AppointmentStatus;
+  createdAt: string;
+}
+
 export interface Db {
   version: number;
   users: User[];
@@ -337,4 +354,5 @@ export interface Db {
   audit: AuditEntry[];
   mentorships: Mentorship[];
   assignments: Assignment[];
+  appointments: Appointment[];
 }

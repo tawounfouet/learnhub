@@ -31,6 +31,7 @@ from app.modules.identity.schemas import (
     CaptchaConfigOut,
     DeleteMeIn,
     ExportActivityOut,
+    ExportAppointmentOut,
     ExportAssignmentOut,
     ExportCertificateOut,
     ExportCommentOut,
@@ -61,7 +62,7 @@ from app.modules.learning.models import ActivityDaily, Certificate, Enrollment, 
 from app.modules.media.garbage import discard
 from app.modules.media.service import ready_upload
 from app.modules.mentoring.lifecycle import export_rows as export_mentoring
-from app.modules.mentoring.models import Assignment, AssignmentSubmission, Mentorship
+from app.modules.mentoring.models import Appointment, Assignment, AssignmentSubmission, Mentorship
 from app.modules.notifications.models import Notification, NotificationKind
 from app.modules.notifications.outbox import enqueue_mail, process_outbox_batch
 from app.modules.payments.models import Payment
@@ -511,14 +512,17 @@ async def export_me(auth: CurrentAuth, db: DbSession) -> ExportOut:
             )
         ],
         mentorships=[
-            _export_mentorship(auth.user, link, rows)
-            for link, rows in await export_mentoring(db, auth.user.id)
+            _export_mentorship(auth.user, link, rows, appointments)
+            for link, rows, appointments in await export_mentoring(db, auth.user.id)
         ],
     )
 
 
 def _export_mentorship(
-    user: User, link: Mentorship, rows: list[tuple[Assignment, list[AssignmentSubmission]]]
+    user: User,
+    link: Mentorship,
+    rows: list[tuple[Assignment, list[AssignmentSubmission]]],
+    appointments: list[Appointment],
 ) -> ExportMentorshipOut:
     is_learner = link.learner_id == user.id
     return ExportMentorshipOut(
@@ -550,6 +554,18 @@ def _export_mentorship(
                 ],
             )
             for a, submissions in rows
+        ],
+        appointments=[
+            ExportAppointmentOut(
+                title=a.title,
+                starts_at=a.starts_at,
+                duration_minutes=a.duration_minutes,
+                meeting_url=a.meeting_url,
+                status=a.status.value,
+                proposed_by=a.proposed_by.value,
+                created_at=a.created_at,
+            )
+            for a in appointments
         ],
     )
 

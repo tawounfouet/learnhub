@@ -15,7 +15,7 @@
 | [Apprentissage](#3-apprentissage-certificats-et-notifications) | 14 | J2, J4 |
 | [Formateur](#4-formateur) | 17 | J3, J4, v1.1 |
 | [Administration](#5-administration) | 9 | J3, J4 |
-| [Accompagnement](#6-accompagnement) | 16 | après la v1 |
+| [Accompagnement](#6-accompagnement) | 26 | après la v1 |
 
 ---
 
@@ -602,6 +602,9 @@ Réponse 200 : `Page<{ id: string; kind: "info" | "success" | "warning"; title: 
 | Inscription sur la plateforme | le nouvel utilisateur | non |
 | Accompagnement proposé, devoir assigné, travail validé ou à reprendre | l'élève | `mentoring` |
 | Travail rendu | le tuteur | `mentoring` |
+| Rendez-vous proposé, confirmé, décliné ou annulé | l'autre personne | `mentoring` |
+| Lien de visio modifié ou retiré | l'autre personne | non |
+| Rendez-vous et devoirs du lendemain (la veille à 18 h) | chaque personne concernée | `mentoring` |
 | Proposition acceptée ou refusée, accompagnement terminé | l'autre personne | non |
 
 Les e-mails passent par l'outbox, dans la transaction de l'action. Les rappels d'apprentissage (`learningReminders`) attendent le worker planifié ; les notifications lues depuis plus de 6 mois seront purgées par lui (`purge_old`).
@@ -1056,6 +1059,11 @@ Un formateur (le tuteur) suit un apprenant inscrit à l'un de ses cours (l'élè
 | `GET /me/assignments/{id}` | élève du lien | 200 |
 | `POST /me/assignments/{id}/submissions` | élève du lien | 201 |
 | `PUT /me/assignments/{id}/completion` | élève du lien | 200 |
+| `GET /instructor/appointments`, `GET /me/appointments` | formateur ; connecté | 200 |
+| `POST /instructor/mentees/{id}/appointments`, `POST /me/mentorships/{id}/appointments` | tuteur ; élève du lien | 201 |
+| `POST /instructor/appointments/{id}/answer`, `POST /me/appointments/{id}/answer` | la personne qui n'a pas proposé | 200 |
+| `POST /instructor/appointments/{id}/cancel`, `POST /me/appointments/{id}/cancel` | tuteur ; élève du lien | 200 |
+| `PUT /instructor/appointments/{id}/meeting-url`, `PUT /me/appointments/{id}/meeting-url` | tuteur ; élève du lien | 200 |
 
 ### Schémas
 
@@ -1077,6 +1085,9 @@ type AssignmentDetail = Assignment & { instructions: string;
                     submissions: { id; body: string; link: string | null; createdAt;
                                    decision: "approved" | "changes_requested" | null; feedback: string;
                                    reviewedAt: string | null }[] };   // du plus ancien au plus récent
+type Appointment = { id; mentorshipId; tutor: PublicUser; learner: PublicUser; proposedBy: "tutor" | "learner";
+                     title: string; startsAt: string; durationMinutes: number; meetingUrl: string | null;
+                     status: "proposed" | "confirmed" | "declined" | "cancelled"; createdAt };
 ```
 
 ### Lien tuteur-élève
@@ -1086,7 +1097,8 @@ type AssignmentDetail = Assignment & { instructions: string;
 - `POST …/end` : refuse ou retire une proposition, ou termine le lien. Idempotent. Le tuteur perd alors l'accès aux devoirs ; l'élève les garde en lecture.
 - `GET /instructor/mentees` liste les liens ouverts ; `GET /me/mentorships` liste tous les liens, terminés compris.
 - Un changement de rôle ou la suppression du compte ferme les liens. La suppression du compte de l'élève efface aussi ses devoirs et ses rendus.
-- Un lien terminé est effacé 12 mois après sa fin, avec ses devoirs et ses rendus.
+- Un lien terminé est effacé 12 mois après sa fin, avec ses devoirs, ses rendus et ses rendez-vous.
+- La fin d'un lien, quelle qu'en soit la cause, annule ses rendez-vous à venir.
 
 ### Devoirs
 
@@ -1098,6 +1110,17 @@ type AssignmentDetail = Assignment & { instructions: string;
 - **Rendu** (`work`) : `{ body: string; link?: string | null }`, texte de 1 à 5 000 caractères et lien `https://` facultatif ; aucun fichier. Limite : 30 par heure et par élève.
 - **Correction** : `{ decision: "approved" | "changes_requested"; feedback?: string }`, retour obligatoire pour demander une reprise. Chaque reprise ajoute un rendu : l'historique reste entier.
 - **Case à cocher** (`check`) : `{ completed: boolean }`. Sans effet sur la progression du cours ni sur le certificat.
+
+### Rendez-vous
+
+Le tuteur et l'élève ont les mêmes droits. L'un propose, l'autre confirme ou décline. Réponse de chaque écriture : `Appointment`.
+
+- **Proposition** : `{ title: string; startsAt: string; durationMinutes?: number; meetingUrl?: string | null }` ; objet de 3 à 120 caractères, début à venir dans les 180 jours et avec fuseau, durée de 15 à 180 minutes (30 par défaut), lien `https://` facultatif. LearnHub ne fournit pas la visioconférence. Lien pas encore accepté, ou 20 rendez-vous à venir : `conflict`. Limite : 30 par heure et par personne, changements de lien compris.
+- **Réponse** : `{ accepted: boolean }`, avant l'heure du rendez-vous. Répondre à sa propre proposition ou à un rendez-vous déjà traité : `conflict`. Une proposition sans réponse garde le statut `proposed` une fois l'heure passée.
+- **Annulation** : retire sa propre proposition, ou annule un rendez-vous confirmé, avant son début. Pour changer d'horaire, annuler puis proposer.
+- **Lien de visio** : `{ meetingUrl: string | null }`, modifiable par les deux personnes jusqu'à la fin du rendez-vous.
+- **Listes** : `Page<Appointment>`, 50 par page, dans l'ordre chronologique. Paramètres `from` (date et heure) et `cursor`. Après la fin du lien, le tuteur ne voit plus ses rendez-vous ; l'élève les garde en lecture.
+- **Rappel** : la veille à 18 h, dans le fuseau de chacun, un seul message réunit les rendez-vous confirmés du lendemain et, pour l'élève, les devoirs à terminer.
 
 ---
 
@@ -1171,6 +1194,7 @@ Chaque réponse porte un en-tête `X-Request-ID`, repris de la requête s'il est
 | `getMyAssignment` | `GET /me/assignments/{id}` |
 | `submitAssignment` | `POST /me/assignments/{id}/submissions` |
 | `checkAssignment` | `PUT /me/assignments/{id}/completion` |
+| `listAppointments`, `proposeAppointment`, `answerAppointment`, `cancelAppointment`, `setMeetingUrl` | Routes des rendez-vous, `/instructor/…` ou `/me/…` selon le côté |
 
 ## Vérifications automatiques
 

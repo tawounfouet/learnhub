@@ -4,20 +4,26 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from pydantic import AwareDatetime
 
 from app.core.db import DbSession
 from app.core.rate_limit import limiter
 from app.modules.identity.deps import CurrentAuth, InstructorAuth
-from app.modules.mentoring import assignments, links
-from app.modules.mentoring.models import AssignmentStatus
+from app.modules.mentoring import appointments, assignments, links
+from app.modules.mentoring.models import AssignmentStatus, MentoringSide
 from app.modules.mentoring.schemas import (
     AcceptIn,
+    AppointmentAnswerIn,
+    AppointmentIn,
+    AppointmentOut,
+    AppointmentPage,
     AssignmentDetailOut,
     AssignmentIn,
     AssignmentPage,
     AssignmentPatch,
     AssignmentReviewIn,
     CheckIn,
+    MeetingUrlIn,
     MenteeIn,
     MenteeOut,
     MentorshipOut,
@@ -28,6 +34,7 @@ from app.modules.notifications.service import NotifierDep
 router = APIRouter(tags=["Accompagnement"])
 
 StatusFilter = Annotated[list[AssignmentStatus] | None, Query(alias="status")]
+Since = Annotated[AwareDatetime | None, Query(alias="from")]
 Cursor = Annotated[str | None, Query(max_length=200)]
 
 
@@ -110,6 +117,58 @@ async def review_assignment(
     return await assignments.review(db, auth.user, assignment_id, body, notifier)
 
 
+@router.get("/instructor/appointments", response_model=AppointmentPage)
+async def list_appointments_as_tutor(
+    auth: InstructorAuth, db: DbSession, since: Since = None, cursor: Cursor = None
+) -> AppointmentPage:
+    """Rendez-vous dans l'ordre chronologique, à partir de `from`."""
+    return await appointments.list_appointments(
+        db, auth.user, MentoringSide.TUTOR, since=since, cursor=cursor
+    )
+
+
+@router.post(
+    "/instructor/mentees/{mentorship_id}/appointments",
+    response_model=AppointmentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def propose_appointment_as_tutor(
+    mentorship_id: uuid.UUID, body: AppointmentIn, auth: InstructorAuth, db: DbSession, notifier: NotifierDep
+) -> AppointmentOut:
+    await limiter.hit(f"appointment:{auth.user.id}", limit=30, window_s=3600)
+    return await appointments.propose(db, auth.user, MentoringSide.TUTOR, mentorship_id, body, notifier)
+
+
+@router.post("/instructor/appointments/{appointment_id}/answer", response_model=AppointmentOut)
+async def answer_appointment_as_tutor(
+    appointment_id: uuid.UUID,
+    body: AppointmentAnswerIn,
+    auth: InstructorAuth,
+    db: DbSession,
+    notifier: NotifierDep,
+) -> AppointmentOut:
+    return await appointments.answer(
+        db, auth.user, MentoringSide.TUTOR, appointment_id, body.accepted, notifier
+    )
+
+
+@router.post("/instructor/appointments/{appointment_id}/cancel", response_model=AppointmentOut)
+async def cancel_appointment_as_tutor(
+    appointment_id: uuid.UUID, auth: InstructorAuth, db: DbSession, notifier: NotifierDep
+) -> AppointmentOut:
+    return await appointments.cancel(db, auth.user, MentoringSide.TUTOR, appointment_id, notifier)
+
+
+@router.put("/instructor/appointments/{appointment_id}/meeting-url", response_model=AppointmentOut)
+async def set_meeting_url_as_tutor(
+    appointment_id: uuid.UUID, body: MeetingUrlIn, auth: InstructorAuth, db: DbSession, notifier: NotifierDep
+) -> AppointmentOut:
+    await limiter.hit(f"appointment:{auth.user.id}", limit=30, window_s=3600)
+    return await appointments.set_meeting_url(
+        db, auth.user, MentoringSide.TUTOR, appointment_id, body.meeting_url, notifier
+    )
+
+
 # ---------- Élève ----------
 
 
@@ -164,3 +223,55 @@ async def check_assignment(
     assignment_id: uuid.UUID, body: CheckIn, auth: CurrentAuth, db: DbSession
 ) -> AssignmentDetailOut:
     return await assignments.set_checked(db, auth.user, assignment_id, body.completed)
+
+
+@router.get("/me/appointments", response_model=AppointmentPage)
+async def list_appointments_as_learner(
+    auth: CurrentAuth, db: DbSession, since: Since = None, cursor: Cursor = None
+) -> AppointmentPage:
+    """Rendez-vous dans l'ordre chronologique, à partir de `from`."""
+    return await appointments.list_appointments(
+        db, auth.user, MentoringSide.LEARNER, since=since, cursor=cursor
+    )
+
+
+@router.post(
+    "/me/mentorships/{mentorship_id}/appointments",
+    response_model=AppointmentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def propose_appointment_as_learner(
+    mentorship_id: uuid.UUID, body: AppointmentIn, auth: CurrentAuth, db: DbSession, notifier: NotifierDep
+) -> AppointmentOut:
+    await limiter.hit(f"appointment:{auth.user.id}", limit=30, window_s=3600)
+    return await appointments.propose(db, auth.user, MentoringSide.LEARNER, mentorship_id, body, notifier)
+
+
+@router.post("/me/appointments/{appointment_id}/answer", response_model=AppointmentOut)
+async def answer_appointment_as_learner(
+    appointment_id: uuid.UUID,
+    body: AppointmentAnswerIn,
+    auth: CurrentAuth,
+    db: DbSession,
+    notifier: NotifierDep,
+) -> AppointmentOut:
+    return await appointments.answer(
+        db, auth.user, MentoringSide.LEARNER, appointment_id, body.accepted, notifier
+    )
+
+
+@router.post("/me/appointments/{appointment_id}/cancel", response_model=AppointmentOut)
+async def cancel_appointment_as_learner(
+    appointment_id: uuid.UUID, auth: CurrentAuth, db: DbSession, notifier: NotifierDep
+) -> AppointmentOut:
+    return await appointments.cancel(db, auth.user, MentoringSide.LEARNER, appointment_id, notifier)
+
+
+@router.put("/me/appointments/{appointment_id}/meeting-url", response_model=AppointmentOut)
+async def set_meeting_url_as_learner(
+    appointment_id: uuid.UUID, body: MeetingUrlIn, auth: CurrentAuth, db: DbSession, notifier: NotifierDep
+) -> AppointmentOut:
+    await limiter.hit(f"appointment:{auth.user.id}", limit=30, window_s=3600)
+    return await appointments.set_meeting_url(
+        db, auth.user, MentoringSide.LEARNER, appointment_id, body.meeting_url, notifier
+    )

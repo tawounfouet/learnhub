@@ -1041,6 +1041,94 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/instructor/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Appointments As Tutor
+     * @description Rendez-vous dans l'ordre chronologique, à partir de `from`.
+     */
+    get: operations["list_appointments_as_tutor_api_v1_instructor_appointments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/mentees/{mentorship_id}/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Propose Appointment As Tutor */
+    post: operations["propose_appointment_as_tutor_api_v1_instructor_mentees__mentorship_id__appointments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/appointments/{appointment_id}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Answer Appointment As Tutor */
+    post: operations["answer_appointment_as_tutor_api_v1_instructor_appointments__appointment_id__answer_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/appointments/{appointment_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel Appointment As Tutor */
+    post: operations["cancel_appointment_as_tutor_api_v1_instructor_appointments__appointment_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructor/appointments/{appointment_id}/meeting-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Meeting Url As Tutor */
+    put: operations["set_meeting_url_as_tutor_api_v1_instructor_appointments__appointment_id__meeting_url_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/mentorships": {
     parameters: {
       query?: never;
@@ -1156,6 +1244,94 @@ export interface paths {
     get?: never;
     /** Check Assignment */
     put: operations["check_assignment_api_v1_me_assignments__assignment_id__completion_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Appointments As Learner
+     * @description Rendez-vous dans l'ordre chronologique, à partir de `from`.
+     */
+    get: operations["list_appointments_as_learner_api_v1_me_appointments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/mentorships/{mentorship_id}/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Propose Appointment As Learner */
+    post: operations["propose_appointment_as_learner_api_v1_me_mentorships__mentorship_id__appointments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/appointments/{appointment_id}/answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Answer Appointment As Learner */
+    post: operations["answer_appointment_as_learner_api_v1_me_appointments__appointment_id__answer_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/appointments/{appointment_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel Appointment As Learner */
+    post: operations["cancel_appointment_as_learner_api_v1_me_appointments__appointment_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/appointments/{appointment_id}/meeting-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Meeting Url As Learner */
+    put: operations["set_meeting_url_as_learner_api_v1_me_appointments__appointment_id__meeting_url_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1812,6 +1988,73 @@ export interface components {
       /** Nextcursor */
       nextCursor: string | null;
     };
+    /** AppointmentAnswerIn */
+    AppointmentAnswerIn: {
+      /** Accepted */
+      accepted: boolean;
+    };
+    /** AppointmentIn */
+    AppointmentIn: {
+      /** Title */
+      title: string;
+      /**
+       * Startsat
+       * Format: date-time
+       */
+      startsAt: string;
+      /**
+       * Durationminutes
+       * @default 30
+       */
+      durationMinutes?: number;
+      /** Meetingurl */
+      meetingUrl?: string | null;
+    };
+    /** AppointmentOut */
+    AppointmentOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Mentorshipid
+       * Format: uuid
+       */
+      mentorshipId: string;
+      tutor: components["schemas"]["PublicUserOut"];
+      learner: components["schemas"]["PublicUserOut"];
+      proposedBy: components["schemas"]["MentoringSide"];
+      /** Title */
+      title: string;
+      /**
+       * Startsat
+       * Format: date-time
+       */
+      startsAt: string;
+      /** Durationminutes */
+      durationMinutes: number;
+      /** Meetingurl */
+      meetingUrl: string | null;
+      status: components["schemas"]["AppointmentStatus"];
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+    };
+    /** AppointmentPage */
+    AppointmentPage: {
+      /** Items */
+      items: components["schemas"]["AppointmentOut"][];
+      /** Nextcursor */
+      nextCursor: string | null;
+    };
+    /**
+     * AppointmentStatus
+     * @enum {string}
+     */
+    AppointmentStatus: "proposed" | "confirmed" | "declined" | "cancelled";
     /** AssignmentCountsOut */
     AssignmentCountsOut: {
       /** Open */
@@ -2518,6 +2761,29 @@ export interface components {
       /** Minutes */
       minutes: number;
     };
+    /** ExportAppointmentOut */
+    ExportAppointmentOut: {
+      /** Title */
+      title: string;
+      /**
+       * Startsat
+       * Format: date-time
+       */
+      startsAt: string;
+      /** Durationminutes */
+      durationMinutes: number;
+      /** Meetingurl */
+      meetingUrl: string | null;
+      /** Status */
+      status: string;
+      /** Proposedby */
+      proposedBy: string;
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string;
+    };
     /** ExportAssignmentOut */
     ExportAssignmentOut: {
       /** Title */
@@ -2616,6 +2882,8 @@ export interface components {
       endedAt: string | null;
       /** Assignments */
       assignments: components["schemas"]["ExportAssignmentOut"][];
+      /** Appointments */
+      appointments: components["schemas"]["ExportAppointmentOut"][];
     };
     /** ExportNotificationOut */
     ExportNotificationOut: {
@@ -3048,6 +3316,14 @@ export interface components {
       /** Mfaenrollmentrequired */
       mfaEnrollmentRequired: boolean;
     };
+    /**
+     * MeetingUrlIn
+     * @description `null` retire le lien.
+     */
+    MeetingUrlIn: {
+      /** Meetingurl */
+      meetingUrl: string | null;
+    };
     /** MenteeCourseOut */
     MenteeCourseOut: {
       /**
@@ -3102,6 +3378,11 @@ export interface components {
       lastActivityAt: string | null;
       assignments: components["schemas"]["AssignmentCountsOut"];
     };
+    /**
+     * MentoringSide
+     * @enum {string}
+     */
+    MentoringSide: "tutor" | "learner";
     /**
      * MentorshipOut
      * @description Lien vu par l'élève.
@@ -6329,6 +6610,174 @@ export interface operations {
       };
     };
   };
+  list_appointments_as_tutor_api_v1_instructor_appointments_get: {
+    parameters: {
+      query?: {
+        from?: string | null;
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  propose_appointment_as_tutor_api_v1_instructor_mentees__mentorship_id__appointments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AppointmentIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  answer_appointment_as_tutor_api_v1_instructor_appointments__appointment_id__answer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AppointmentAnswerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_appointment_as_tutor_api_v1_instructor_appointments__appointment_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_meeting_url_as_tutor_api_v1_instructor_appointments__appointment_id__meeting_url_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingUrlIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_mentorships_api_v1_me_mentorships_get: {
     parameters: {
       query?: never;
@@ -6533,6 +6982,174 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AssignmentDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_appointments_as_learner_api_v1_me_appointments_get: {
+    parameters: {
+      query?: {
+        from?: string | null;
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  propose_appointment_as_learner_api_v1_me_mentorships__mentorship_id__appointments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mentorship_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AppointmentIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  answer_appointment_as_learner_api_v1_me_appointments__appointment_id__answer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AppointmentAnswerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_appointment_as_learner_api_v1_me_appointments__appointment_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_meeting_url_as_learner_api_v1_me_appointments__appointment_id__meeting_url_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingUrlIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentOut"];
         };
       };
       /** @description Validation Error */

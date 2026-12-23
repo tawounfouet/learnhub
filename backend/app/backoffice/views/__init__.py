@@ -18,7 +18,12 @@ from app.backoffice.views.learning import (
     LessonProgressAdmin,
     ReviewAdmin,
 )
-from app.backoffice.views.mentoring import AssignmentAdmin, AssignmentSubmissionAdmin, MentorshipAdmin
+from app.backoffice.views.mentoring import (
+    AppointmentAdmin,
+    AssignmentAdmin,
+    AssignmentSubmissionAdmin,
+    MentorshipAdmin,
+)
 from app.backoffice.views.money import PaymentAdmin
 from app.backoffice.views.operations import (
     AuditLogAdmin,
@@ -50,6 +55,7 @@ ALL_VIEWS = [
     MentorshipAdmin,
     AssignmentAdmin,
     AssignmentSubmissionAdmin,
+    AppointmentAdmin,
     PaymentAdmin,
     NotificationAdmin,
     ReminderAdmin,

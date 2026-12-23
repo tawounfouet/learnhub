@@ -199,6 +199,7 @@ Les tâches de fond n'ont pas de modèle SQLAlchemy : une page libre lit les tab
 | Accompagnements (`mentorships`) | tuteur, élève, statut, proposé le, accepté le, terminé le | - | statut |
 | Devoirs (`assignments`) | accompagnement, cours, type, statut, échéance, créé le, terminé le | - | statut, type |
 | Rendus (`assignment_submissions`) | devoir, rendu le, décision, corrigé le | - | décision |
+| Rendez-vous (`appointments`) | accompagnement, proposé par, statut, début, durée, créé le | - | statut, proposé par |
 
 États et dates seulement : les échanges entre un tuteur et son élève ne s'affichent pas (section 6).
 

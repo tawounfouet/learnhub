@@ -73,6 +73,7 @@ import {
 
 export { NotFoundError, ValidationError, type PublicUser } from "./mockHelpers";
 export * from "./mentoring";
+export * from "./appointments";
 
 function requireCourse(db: Db, id: string): Course {
   const c = db.courses.find((x) => x.id === id);

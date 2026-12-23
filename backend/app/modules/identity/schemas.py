@@ -239,6 +239,16 @@ class ExportAssignmentOut(CamelModel):
     submissions: list[ExportSubmissionOut]
 
 
+class ExportAppointmentOut(CamelModel):
+    title: str
+    starts_at: datetime
+    duration_minutes: int
+    meeting_url: str | None
+    status: str
+    proposed_by: str
+    created_at: datetime
+
+
 class ExportMentorshipOut(CamelModel):
     role: Literal["tutor", "learner"]
     goal: str
@@ -247,6 +257,7 @@ class ExportMentorshipOut(CamelModel):
     accepted_at: datetime | None
     ended_at: datetime | None
     assignments: list[ExportAssignmentOut]
+    appointments: list[ExportAppointmentOut]
 
 
 class ExportOut(CamelModel):

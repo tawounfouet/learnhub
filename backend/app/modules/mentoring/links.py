@@ -18,6 +18,7 @@ from app.modules.catalog.service import completed_lessons, lesson_orders, progre
 from app.modules.identity.models import User, UserRole, UserStatus
 from app.modules.learning.models import Enrollment, EnrollmentStatus
 from app.modules.learning.service import local_day
+from app.modules.mentoring.lifecycle import cancel_upcoming
 from app.modules.mentoring.models import Assignment, AssignmentStatus, Mentorship, MentorshipStatus
 from app.modules.mentoring.schemas import (
     AssignmentCountsOut,
@@ -222,7 +223,7 @@ async def end_as_tutor(db: AsyncSession, tutor: User, link_id: uuid.UUID, notifi
     if link is None or link.tutor_id != tutor.id:
         raise not_found("Accompagnement")
     was_active = link.status is MentorshipStatus.ACTIVE
-    if not _end(link, tutor) or not was_active:
+    if not await _end(db, link, tutor) or not was_active:
         return
     learner = await db.get_one(User, link.learner_id)
     await notifier.send(
@@ -289,7 +290,7 @@ async def end_as_learner(db: AsyncSession, learner: User, link_id: uuid.UUID, no
     if link is None or link.learner_id != learner.id:
         raise not_found("Accompagnement")
     refused = link.status is MentorshipStatus.PENDING
-    if not _end(link, learner):
+    if not await _end(db, link, learner):
         return
     tutor = await db.get_one(User, link.tutor_id)
     await notifier.send(
@@ -309,11 +310,12 @@ async def _lock_link(db: AsyncSession, link_id: uuid.UUID) -> Mentorship | None:
     return await db.get(Mentorship, link_id, with_for_update=True)
 
 
-def _end(link: Mentorship, actor: User) -> bool:
-    """Idempotent : faux si le lien était déjà terminé."""
+async def _end(db: AsyncSession, link: Mentorship, actor: User) -> bool:
+    """Idempotent : faux si le lien était déjà terminé. Annule les rendez-vous à venir."""
     if link.status is MentorshipStatus.ENDED:
         return False
     link.status = MentorshipStatus.ENDED
     link.ended_at = datetime.now(UTC)
     link.ended_by = actor.id
+    await cancel_upcoming(db, [link.id], link.ended_at)
     return True

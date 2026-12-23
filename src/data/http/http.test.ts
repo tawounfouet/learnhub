@@ -643,6 +643,11 @@ describe("erreurs et session", () => {
       "getMyAssignment",
       "submitAssignment",
       "checkAssignment",
+      "listAppointments",
+      "proposeAppointment",
+      "answerAppointment",
+      "cancelAppointment",
+      "setMeetingUrl",
     ]);
     // Plus aucune fonction en attente : le mode réel couvre tous les écrans (J3).
     expect(Object.keys(httpApi).filter((name) => !LIVE_FUNCTIONS.includes(name))).toEqual([]);

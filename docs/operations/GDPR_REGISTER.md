@@ -93,13 +93,13 @@
 
 | | |
 | --- | --- |
-| Finalité | Suivi d'un apprenant par le formateur d'un cours qu'il suit : objectif, devoirs, travaux rendus, retours |
+| Finalité | Suivi d'un apprenant par le formateur d'un cours qu'il suit : objectif, devoirs, travaux rendus, retours, rendez-vous |
 | Base légale | Exécution du contrat, après acceptation de l'accompagnement par l'élève (à valider) |
 | Personnes | Apprenants adultes (majorité attestée à l'acceptation), formateurs |
-| Données | Objectif, consignes, échéances, textes et liens rendus, corrections, dates. Le tuteur voit la progression dans ses propres cours seulement. Champs libres : ne pas y demander de données sensibles |
+| Données | Objectif, consignes, échéances, textes et liens rendus, corrections, rendez-vous (objet, horaire, lien de visioconférence externe), dates. Le tuteur voit la progression dans ses propres cours seulement. Champs libres : ne pas y demander de données sensibles |
 | Destinataires | Les deux personnes du lien ; le tuteur perd l'accès dès la fin. Le back-office n'affiche que les états et les dates |
 | Conservation | Accompagnement en cours, puis 12 mois après sa fin (purge nocturne). Suppression du compte de l'élève : effacement immédiat. Suppression de celui du tuteur : l'élève garde son travail |
-| Tables | `mentorships`, `assignments`, `assignment_submissions` |
+| Tables | `mentorships`, `assignments`, `assignment_submissions`, `appointments`, `mentoring_reminders` |
 
 ## Sous-traitants
 

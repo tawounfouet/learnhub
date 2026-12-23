@@ -4,18 +4,21 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import StringConstraints
+from pydantic import AwareDatetime, Field, StringConstraints
 
 from app.modules.catalog.schemas import PublicUserOut
 from app.modules.identity.schemas import CamelModel
 from app.modules.mentoring.models import (
+    AppointmentStatus,
     AssignmentKind,
     AssignmentStatus,
+    MentoringSide,
     MentorshipStatus,
     SubmissionDecision,
 )
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+HttpsUrl = Annotated[str, StringConstraints(pattern=r"^https://\S+$", max_length=2000)]
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=5000)]
 
 
@@ -54,7 +57,7 @@ class AssignmentPatch(CamelModel):
 
 class SubmissionIn(CamelModel):
     body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
-    link: Annotated[str, StringConstraints(pattern=r"^https://\S+$", max_length=2000)] | None = None
+    link: HttpsUrl | None = None
 
 
 class AssignmentReviewIn(CamelModel):
@@ -64,6 +67,23 @@ class AssignmentReviewIn(CamelModel):
 
 class CheckIn(CamelModel):
     completed: bool
+
+
+class AppointmentIn(CamelModel):
+    title: Title
+    starts_at: AwareDatetime
+    duration_minutes: Annotated[int, Field(ge=15, le=180)] = 30
+    meeting_url: HttpsUrl | None = None
+
+
+class AppointmentAnswerIn(CamelModel):
+    accepted: bool
+
+
+class MeetingUrlIn(CamelModel):
+    """`null` retire le lien."""
+
+    meeting_url: HttpsUrl | None
 
 
 # ---------- Sorties ----------
@@ -151,4 +171,23 @@ class AssignmentDetailOut(AssignmentOut):
 
 class AssignmentPage(CamelModel):
     items: list[AssignmentOut]
+    next_cursor: str | None
+
+
+class AppointmentOut(CamelModel):
+    id: uuid.UUID
+    mentorship_id: uuid.UUID
+    tutor: PublicUserOut
+    learner: PublicUserOut
+    proposed_by: MentoringSide
+    title: str
+    starts_at: datetime
+    duration_minutes: int
+    meeting_url: str | None
+    status: AppointmentStatus
+    created_at: datetime
+
+
+class AppointmentPage(CamelModel):
+    items: list[AppointmentOut]
     next_cursor: str | None
