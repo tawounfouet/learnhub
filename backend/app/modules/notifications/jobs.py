@@ -13,6 +13,7 @@ from app.core.tasks import TaskQueue
 from app.modules.identity.service import purge_expired_credentials
 from app.modules.media.garbage import collect_garbage
 from app.modules.media.service import purge_pending
+from app.modules.mentoring.lifecycle import purge_ended as purge_ended_mentorships
 from app.modules.notifications.reminders import send_learning_reminders
 from app.modules.notifications.service import Notifier, purge_old
 from app.modules.payments.service import purge_pending as purge_pending_payments
@@ -66,7 +67,7 @@ async def publish_scheduled(timestamp: int) -> None:
 
 # Chaque nuit : notifications lues depuis plus de 6 mois, corbeille des cours (30 jours), dépôts de
 # fichiers abandonnés (plus de 24 h), compteurs de limite de débit expirés, sessions et liens
-# d'e-mail périmés (30 et 7 jours).
+# d'e-mail périmés (30 et 7 jours), accompagnements terminés depuis plus de 12 mois.
 @jobs.periodic(cron="17 3 * * *")
 @jobs.task(name="nightly_cleanup", queue="periodic", queueing_lock="nightly_cleanup")
 async def nightly_cleanup(timestamp: int) -> None:
@@ -75,6 +76,8 @@ async def nightly_cleanup(timestamp: int) -> None:
         purged = await purge_old(db, now)
     async with get_sessionmaker()() as db, db.begin():
         old_sessions, old_tokens = await purge_expired_credentials(db, now)
+    async with get_sessionmaker()() as db, db.begin():
+        mentorships = await purge_ended_mentorships(db, now)
     # Avant la collecte des fichiers : les fichiers des cours supprimés rejoignent la file.
     async with get_sessionmaker()() as db, db.begin():
         trash_deleted, trash_archived = await purge_trash(db, now)
@@ -91,7 +94,8 @@ async def nightly_cleanup(timestamp: int) -> None:
     log.info(
         "Notifications purgées : %s ; dépôts abandonnés supprimés : %s ; fichiers retirés effacés : %s ; "
         "paiements non aboutis : %s ; corbeille : %s supprimés, %s archivés ; "
-        "sessions périmées : %s ; liens d'e-mail périmés : %s",
+        "sessions périmées : %s ; liens d'e-mail périmés : %s ; "
+        "accompagnements effacés : %s",
         purged,
         uploads,
         erased,
@@ -100,4 +104,5 @@ async def nightly_cleanup(timestamp: int) -> None:
         trash_archived,
         old_sessions,
         old_tokens,
+        mentorships,
     )

@@ -6,7 +6,7 @@ que des modèles.
 
 import uuid
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,9 @@ from app.modules.mentoring.models import (
     MentorshipStatus,
 )
 from app.modules.notifications.models import Notification, NotificationKind
+
+# Conservation après la fin du lien (docs/operations/GDPR_REGISTER.md, T8).
+RETENTION = timedelta(days=365)
 
 CLOSED_MESSAGE = (
     "Un accompagnement a pris fin automatiquement : le compte de l'autre personne a changé de rôle "
@@ -57,6 +60,12 @@ async def erase_user(db: AsyncSession, user_id: uuid.UUID, now: datetime | None 
     liens sont fermés et l'élève garde son travail, sous « Utilisateur supprimé »."""
     await close_links(db, user_id, now)
     await db.execute(delete(Mentorship).where(Mentorship.learner_id == user_id))
+
+
+async def purge_ended(db: AsyncSession, now: datetime) -> int:
+    """Efface les liens terminés depuis plus de 12 mois, avec leurs devoirs et leurs rendus."""
+    result = await db.execute(delete(Mentorship).where(Mentorship.ended_at < now - RETENTION))
+    return int(getattr(result, "rowcount", 0) or 0)
 
 
 ExportRow = tuple[Mentorship, list[tuple[Assignment, list[AssignmentSubmission]]]]

@@ -20,6 +20,7 @@ from app.modules.admin.models import AuditLog
 from app.modules.catalog.models import Course, Lesson
 from app.modules.identity.models import User, UserStatus
 from app.modules.learning.models import Enrollment, EnrollmentStatus, LessonProgress
+from app.modules.mentoring.lifecycle import RETENTION
 from app.modules.mentoring.links import MAX_OPEN_LINKS, is_overdue
 from app.modules.mentoring.models import (
     Assignment,
@@ -29,6 +30,7 @@ from app.modules.mentoring.models import (
     Mentorship,
     MentorshipStatus,
 )
+from app.modules.notifications import jobs as notification_jobs
 from app.scripts.seed import seed_database
 from tests.helpers import csrf, login
 
@@ -603,3 +605,24 @@ async def test_backoffice_never_shows_the_exchanges(sign_in: SignIn) -> None:
             assert page.status_code == 200, path
             assert pk[:8] in page.text
             assert "secret-" not in page.text, path
+
+
+async def test_ended_links_are_erased_after_12_months(sign_in: SignIn, db: AsyncSession) -> None:
+    tutor, learner, other = await sign_in(TUTOR), await sign_in(LEARNER), await sign_in(OTHER_LEARNER)
+    ended, active = await _link(tutor, learner), await _link(tutor, other)
+    assignment = await _assign(tutor, ended)
+    await learner.ok("POST", f"/me/assignments/{assignment['id']}/submissions", 201, json={"body": "Fait"})
+    await _assign(tutor, active)
+    await learner.ok("POST", f"/me/mentorships/{ended}/end", 204)
+    ended_at = await db.scalar(select(Mentorship.ended_at).where(Mentorship.id == uuid.UUID(ended)))
+    assert ended_at is not None
+
+    async def cleanup(at: datetime) -> list[int]:
+        await notification_jobs.nightly_cleanup.func(timestamp=int(at.timestamp()))
+        return [
+            await db.scalar(select(func.count()).select_from(model)) or 0
+            for model in (Mentorship, Assignment, AssignmentSubmission)
+        ]
+
+    assert await cleanup(ended_at + RETENTION - timedelta(days=1)) == [2, 2, 1]
+    assert await cleanup(ended_at + RETENTION + timedelta(days=1)) == [1, 1, 0]

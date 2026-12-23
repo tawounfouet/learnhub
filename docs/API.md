@@ -1086,6 +1086,7 @@ type AssignmentDetail = Assignment & { instructions: string;
 - `POST …/end` : refuse ou retire une proposition, ou termine le lien. Idempotent. Le tuteur perd alors l'accès aux devoirs ; l'élève les garde en lecture.
 - `GET /instructor/mentees` liste les liens ouverts ; `GET /me/mentorships` liste tous les liens, terminés compris.
 - Un changement de rôle ou la suppression du compte ferme les liens. La suppression du compte de l'élève efface aussi ses devoirs et ses rendus.
+- Un lien terminé est effacé 12 mois après sa fin, avec ses devoirs et ses rendus.
 
 ### Devoirs
 
