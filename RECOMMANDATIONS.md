@@ -1,5 +1,13 @@
 # Recommandations - LearnHub
 
+> **PLAN HISTORIQUE - NON NORMATIF**
+>
+> Ce plan correspond a l'analyse initiale du 19 decembre 2026. Le plan actif est
+> [`docs/governance/HYBRID_REMEDIATION_PLAN.md`](docs/governance/HYBRID_REMEDIATION_PLAN.md) et
+> les statuts normatifs sont exclusivement dans
+> [`docs/governance/HYBRID_STATUS_REGISTER.md`](docs/governance/HYBRID_STATUS_REGISTER.md).
+> Les snippets ci-dessous doivent etre relus contre la baseline courante avant reutilisation.
+
 > Document d'**action** : traduit les constats de [`CODEBASE_ANALYSIS.md`](./CODEBASE_ANALYSIS.md) et le verdict de [`ANALYSE_CRITIQUE.md`](./ANALYSE_CRITIQUE.md) en plan de remédiation concret, ordonné par priorité, avec correctifs prêts à l'emploi et critères de validation.
 
 **Lecture rapide :** Phase 0 = aujourd'hui · Phase 1 = sécurité (bloquant) · Phase 2 = bugs cassant des features · Phase 3 = intégrité des données · Phase 4 = robustesse · Phase 5 = modernisation.

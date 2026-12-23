@@ -1,6 +1,8 @@
 # INDEX - Documentation du projet
 
-Point d'entrée de toute la documentation. Ce dépôt contient **7 documents Markdown** à la racine : cette page sert de sommaire et de guide de navigation.
+Point d'entrée de la documentation. Les statuts courants ne sont pas portes par les analyses racine:
+la source normative est [`docs/governance/HYBRID_STATUS_REGISTER.md`](docs/governance/HYBRID_STATUS_REGISTER.md)
+et le plan actif est [`docs/governance/HYBRID_REMEDIATION_PLAN.md`](docs/governance/HYBRID_REMEDIATION_PLAN.md).
 
 ---
 
@@ -8,15 +10,18 @@ Point d'entrée de toute la documentation. Ce dépôt contient **7 documents Mar
 
 | Document | Rôle | Contenu en une ligne | À lire quand… |
 |---|---|---|---|
-| [`CODEBASE_ANALYSIS.md`](./CODEBASE_ANALYSIS.md) | Faits | Architecture, endpoints, vulnérabilités 🔴🟠🟡 et bugs `B1` à `B6`, avec `fichier:ligne` | On veut savoir ce qui est réellement dans le dépôt et où ça se trouve |
-| [`ANALYSE_CRITIQUE.md`](./ANALYSE_CRITIQUE.md) | Jugement | Verdict /10 par dimension, thèse de la documentation non testée, réparer ou réécrire | On doit décider où investir et pourquoi tel choix est discutable |
-| [`RECOMMANDATIONS.md`](./RECOMMANDATIONS.md) | Action | Phases 0 à 5, correctifs prêts à l'emploi, critères d'acceptation | On passe aux corrections et on veut le plan exécutable |
+| [`docs/governance/HYBRID_STATUS_REGISTER.md`](docs/governance/HYBRID_STATUS_REGISTER.md) | Normatif | Statut unique des constats, actions et gates | On veut connaitre l'etat courant |
+| [`docs/governance/HYBRID_REMEDIATION_PLAN.md`](docs/governance/HYBRID_REMEDIATION_PLAN.md) | Plan actif | Gates, lots et definition of done | On planifie ou qualifie une release |
+| [`CODEBASE_ANALYSIS.md`](./CODEBASE_ANALYSIS.md) | Analyse datee | Architecture et constats sur les baselines du 19 decembre 2026 | On consulte la photographie initiale |
+| [`ANALYSE_CRITIQUE.md`](./ANALYSE_CRITIQUE.md) | Analyse datee | Jugement et priorisation sur les baselines initiales | On consulte l'argumentation initiale |
+| [`RECOMMANDATIONS.md`](./RECOMMANDATIONS.md) | Plan historique | Anciennes phases et snippets, non normatifs | On recherche l'historique des recommandations |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Référence | Système tel qu'il est, flux, modèle de données, conventions, pièges | On modifie une couche et on veut comprendre ce qui l'entoure |
 | [`INDEX.md`](./INDEX.md) | Navigation | Ce sommaire, la carte du code et les repères chiffrés | On cherche par tâche plutôt que par document |
 | [`README.md`](./README.md) | Produit | Présentation, démarrage, qualité, déploiement et limites de la démo | On prend en main le projet pour la première fois |
 | [`AGENTS.md`](./AGENTS.md) | Instructions | Règles pour les agents : setup non évident, commandes de vérification, invariants | Un agent ou un contributeur travaille dans le dépôt |
 
-**Ordre de lecture suggéré** : `README.md` puis `INDEX.md`, `CODEBASE_ANALYSIS.md`, `ANALYSE_CRITIQUE.md`, `ARCHITECTURE.md`, `RECOMMANDATIONS.md`, et `AGENTS.md` avant toute modification de code.
+**Ordre de lecture suggéré** : `README.md`, `INDEX.md`, registre normatif, plan actif,
+`ARCHITECTURE.md`, puis les analyses datees. Lire `AGENTS.md` avant toute modification de code.
 
 ---
 
@@ -31,8 +36,8 @@ Point d'entrée de toute la documentation. Ce dépôt contient **7 documents Mar
 | Comprendre le modèle de données | [`ARCHITECTURE.md` §3](./ARCHITECTURE.md#3-modèle-de-données) |
 | Retrouver un bug confirmé et sa ligne | [`CODEBASE_ANALYSIS.md` §5](./CODEBASE_ANALYSIS.md#5-bugs-confirmés-reproductibles-par-lecture-du-code) |
 | Connaître les failles et le niveau de risque | [`CODEBASE_ANALYSIS.md` §4](./CODEBASE_ANALYSIS.md#4-sécurité---vulnérabilités) et [`ANALYSE_CRITIQUE.md` §4](./ANALYSE_CRITIQUE.md#4-critique-sécurité-au-delà-de-la-liste-des-failles) |
-| Commencer à corriger | [`RECOMMANDATIONS.md` - Phase 2](./RECOMMANDATIONS.md#phase-2---bugs-fonctionnels-2-jours) puis [Phase 1](./RECOMMANDATIONS.md#phase-1---sécurité-bloquante) |
-| Écrire les tests de non-régression | [`RECOMMANDATIONS.md` - Filet de sécurité](./RECOMMANDATIONS.md#filet-de-sécurité-suite-de-tests-minimale-à-faire-en-premier-de-la-phase-1) |
+| Commencer à corriger | [Plan actif](docs/governance/HYBRID_REMEDIATION_PLAN.md) et [registre normatif](docs/governance/HYBRID_STATUS_REGISTER.md) |
+| Écrire les tests de non-régression | [Plan actif](docs/governance/HYBRID_REMEDIATION_PLAN.md) puis documentation de l'action concernee |
 | Moderniser sans casser les parcours | [`RECOMMANDATIONS.md` - Phase 5](./RECOMMANDATIONS.md#phase-5---modernisation-opportun-après-stabilisation) |
 | Déployer en recette ou en production | [`ARCHITECTURE.md` §1](./ARCHITECTURE.md#1-vue-système) et [`CODEBASE_ANALYSIS.md` §2.4](./CODEBASE_ANALYSIS.md#24-topologie-de-déploiement-réelle) |
 
@@ -67,7 +72,7 @@ Fichiers à connaître absolument avant toute modification :
 - **50 pages React**, **82 décorateurs de route** FastAPI, **22 tables** PostgreSQL, **18 migrations** Alembic.
 - **61 fonctions** de données partagées entre la maquette et l'API (`src/data/api.ts`, `src/data/http/index.ts:1252-1314`).
 - **6 bugs confirmés** (`B1` à `B6`) ; **0 vulnérabilité 🔴**, **0 🟠**, **4 🟡** documentées dans `CODEBASE_ANALYSIS.md` §4.
-- **132 appels de test** Vitest, **54 tests** Playwright (10 specs), **226 tests** pytest dans 32 fichiers ; couverture front seuils 80 % lignes/fonctions/instructions et 70 % branches (`vitest.config.ts:22`).
+- Les compteurs de tests distinguent declarations, collecte et succes dans [`README.md`](README.md#qualité) et sont controles par `npm run docs:check`.
 - Qualité et CI : Prettier, ESLint, TypeScript strict, `npm audit` et `pip-audit`/Trivy, contrat OpenAPI contrôlé, intégration front/API live.
 
 ---

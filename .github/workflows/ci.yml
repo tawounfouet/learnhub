@@ -57,6 +57,7 @@ jobs:
           node-version: "22.22.0"
           cache: npm
       - run: npm ci
+      - run: npm run docs:check
       # Dépendances livrées au navigateur : toute vulnérabilité connue bloque ; outillage : HIGH et plus.
       - name: Auditer les dépendances npm
         run: |
