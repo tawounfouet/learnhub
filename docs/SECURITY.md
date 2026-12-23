@@ -115,7 +115,7 @@ Corrigés dans cette revue : contrat OpenAPI servi en production (désormais mas
 | --- | --- | --- |
 | Secrets | Conforme | Ansible Vault, jamais dans le dépôt (GitGuardian sur les PR) ; démarrage refusé en recette et en production sans clé secrète ni CAPTCHA |
 | Mode debug | Conforme | Documentation interactive et contrat masqués hors développement |
-| Dépendances | Conforme | `pip-audit` (dépendances figées), `npm audit` (toute vulnérabilité des dépendances livrées, HIGH et plus pour l'outillage), Trivy sur l'image (HIGH et CRITICAL), Dependabot |
+| Dépendances | Conforme | `pip-audit` (dépendances figées ; une exception datée : CVE-2026-137940 de Pillow, sans correctif et sans usage dans le code), `npm audit` (toute vulnérabilité des dépendances livrées, HIGH et plus pour l'outillage), Trivy sur l'image (HIGH et CRITICAL), Dependabot |
 
 ### V14 - Protection des données
 

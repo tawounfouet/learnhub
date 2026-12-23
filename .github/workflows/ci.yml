@@ -148,7 +148,10 @@ jobs:
       - name: Scanner les dépendances Python figées
         run: |
           uv export --frozen --no-dev --no-hashes --format requirements-txt -o /tmp/learnhub-requirements.txt
-          uvx --from pip-audit==2.10.1 pip-audit -r /tmp/learnhub-requirements.txt
+          # Exception à retirer dès qu'une version corrigée de Pillow sort (aucune au 23/12/2026) :
+          # plantage d'une division ImageMath, fonction que ni l'API ni ReportLab n'utilisent.
+          uvx --from pip-audit==2.10.1 pip-audit -r /tmp/learnhub-requirements.txt \
+            --ignore-vuln CVE-2026-137940
       - name: Contrat OpenAPI et types client à jour
         working-directory: .
         run: |
