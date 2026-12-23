@@ -9,7 +9,7 @@ from pydantic import AwareDatetime
 from app.core.db import DbSession
 from app.core.rate_limit import limiter
 from app.modules.identity.deps import CurrentAuth, InstructorAuth
-from app.modules.mentoring import appointments, assignments, links
+from app.modules.mentoring import appointments, assignments, links, messages
 from app.modules.mentoring.models import AssignmentStatus, MentoringSide
 from app.modules.mentoring.schemas import (
     AcceptIn,
@@ -23,10 +23,16 @@ from app.modules.mentoring.schemas import (
     AssignmentPatch,
     AssignmentReviewIn,
     CheckIn,
+    ConversationOut,
     MeetingUrlIn,
     MenteeIn,
     MenteeOut,
     MentorshipOut,
+    MessageIn,
+    MessageOut,
+    MessagePage,
+    ReadIn,
+    ReportIn,
     SubmissionIn,
 )
 from app.modules.notifications.service import NotifierDep
@@ -169,6 +175,51 @@ async def set_meeting_url_as_tutor(
     )
 
 
+@router.get("/instructor/conversations", response_model=list[ConversationOut])
+async def list_conversations_as_tutor(auth: InstructorAuth, db: DbSession) -> list[ConversationOut]:
+    return await messages.list_conversations(db, auth.user, MentoringSide.TUTOR)
+
+
+@router.get("/instructor/conversations/{mentorship_id}/messages", response_model=MessagePage)
+async def list_messages_as_tutor(
+    mentorship_id: uuid.UUID, auth: InstructorAuth, db: DbSession, cursor: Cursor = None
+) -> MessagePage:
+    """Messages de la conversation, les plus récents d'abord."""
+    return await messages.list_messages(db, auth.user, MentoringSide.TUTOR, mentorship_id, cursor)
+
+
+@router.post(
+    "/instructor/conversations/{mentorship_id}/messages",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def send_message_as_tutor(
+    mentorship_id: uuid.UUID, body: MessageIn, auth: InstructorAuth, db: DbSession, notifier: NotifierDep
+) -> MessageOut:
+    await limiter.hit(f"mentoring-message:{auth.user.id}", limit=120, window_s=3600)
+    return await messages.send(db, auth.user, MentoringSide.TUTOR, mentorship_id, body.body, notifier)
+
+
+@router.put("/instructor/conversations/{mentorship_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_conversation_read_as_tutor(
+    mentorship_id: uuid.UUID, body: ReadIn, auth: InstructorAuth, db: DbSession
+) -> None:
+    await messages.mark_read(db, auth.user, MentoringSide.TUTOR, mentorship_id, body.message_id)
+
+
+@router.delete("/instructor/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_message_as_tutor(message_id: uuid.UUID, auth: InstructorAuth, db: DbSession) -> None:
+    await messages.remove(db, auth.user, MentoringSide.TUTOR, message_id)
+
+
+@router.post("/instructor/messages/{message_id}/report", status_code=status.HTTP_204_NO_CONTENT)
+async def report_message_as_tutor(
+    message_id: uuid.UUID, body: ReportIn, auth: InstructorAuth, db: DbSession, notifier: NotifierDep
+) -> None:
+    await limiter.hit(f"message-report:{auth.user.id}", limit=20, window_s=3600)
+    await messages.report(db, auth.user, MentoringSide.TUTOR, message_id, body.reason, notifier)
+
+
 # ---------- Élève ----------
 
 
@@ -275,3 +326,48 @@ async def set_meeting_url_as_learner(
     return await appointments.set_meeting_url(
         db, auth.user, MentoringSide.LEARNER, appointment_id, body.meeting_url, notifier
     )
+
+
+@router.get("/me/conversations", response_model=list[ConversationOut])
+async def list_conversations_as_learner(auth: CurrentAuth, db: DbSession) -> list[ConversationOut]:
+    return await messages.list_conversations(db, auth.user, MentoringSide.LEARNER)
+
+
+@router.get("/me/conversations/{mentorship_id}/messages", response_model=MessagePage)
+async def list_messages_as_learner(
+    mentorship_id: uuid.UUID, auth: CurrentAuth, db: DbSession, cursor: Cursor = None
+) -> MessagePage:
+    """Messages de la conversation, les plus récents d'abord."""
+    return await messages.list_messages(db, auth.user, MentoringSide.LEARNER, mentorship_id, cursor)
+
+
+@router.post(
+    "/me/conversations/{mentorship_id}/messages",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def send_message_as_learner(
+    mentorship_id: uuid.UUID, body: MessageIn, auth: CurrentAuth, db: DbSession, notifier: NotifierDep
+) -> MessageOut:
+    await limiter.hit(f"mentoring-message:{auth.user.id}", limit=120, window_s=3600)
+    return await messages.send(db, auth.user, MentoringSide.LEARNER, mentorship_id, body.body, notifier)
+
+
+@router.put("/me/conversations/{mentorship_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_conversation_read_as_learner(
+    mentorship_id: uuid.UUID, body: ReadIn, auth: CurrentAuth, db: DbSession
+) -> None:
+    await messages.mark_read(db, auth.user, MentoringSide.LEARNER, mentorship_id, body.message_id)
+
+
+@router.delete("/me/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_message_as_learner(message_id: uuid.UUID, auth: CurrentAuth, db: DbSession) -> None:
+    await messages.remove(db, auth.user, MentoringSide.LEARNER, message_id)
+
+
+@router.post("/me/messages/{message_id}/report", status_code=status.HTTP_204_NO_CONTENT)
+async def report_message_as_learner(
+    message_id: uuid.UUID, body: ReportIn, auth: CurrentAuth, db: DbSession, notifier: NotifierDep
+) -> None:
+    await limiter.hit(f"message-report:{auth.user.id}", limit=20, window_s=3600)
+    await messages.report(db, auth.user, MentoringSide.LEARNER, message_id, body.reason, notifier)

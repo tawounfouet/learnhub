@@ -24,6 +24,9 @@ const ACTION_LABELS: Record<string, string> = {
   "user.reactivate": "Compte réactivé",
   "review.hide": "Avis masqué",
   "review.show": "Avis réaffiché",
+  "message.view": "Message signalé lu",
+  "message.remove": "Message signalé retiré",
+  "message.dismiss": "Signalement classé sans suite",
   "payment.refund": "Remboursement demandé",
   "payment.refunded": "Paiement remboursé",
   "course.edit": "Cours modifié par un admin",
@@ -51,6 +54,7 @@ const TYPES = [
   { value: "course", label: "Cours" },
   { value: "user", label: "Comptes" },
   { value: "review", label: "Avis" },
+  { value: "message_report", label: "Messages signalés" },
   { value: "payment", label: "Paiements" },
 ] as const;
 

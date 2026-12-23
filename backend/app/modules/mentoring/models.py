@@ -1,6 +1,6 @@
 """Accompagnement (docs/DATA_MODEL.md, section « Accompagnement ») : lien tuteur-élève (mentorships),
-devoirs (assignments), rendus (assignment_submissions), rendez-vous (appointments) et rappels de la
-veille (mentoring_reminders)."""
+devoirs (assignments), rendus (assignment_submissions), rendez-vous (appointments), rappels de la
+veille (mentoring_reminders), messages (mentorship_messages) et signalements (message_reports)."""
 
 import uuid
 from datetime import date, datetime
@@ -49,6 +49,17 @@ class MentoringSide(StrEnum):
     LEARNER = "learner"
 
 
+class MessageRemoval(StrEnum):
+    AUTHOR = "author"
+    MODERATION = "moderation"
+
+
+class ReportStatus(StrEnum):
+    OPEN = "open"
+    REMOVED = "removed"  # message retiré
+    DISMISSED = "dismissed"  # signalement classé sans suite
+
+
 class Mentorship(Base):
     """Lien entre un formateur (tuteur) et un apprenant (élève). Un seul lien ouvert par couple."""
 
@@ -67,6 +78,9 @@ class Mentorship(Base):
     ended_at: Mapped[datetime | None]
     # Nul si le lien a été fermé automatiquement (changement de rôle, compte supprimé).
     ended_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Messagerie : date du dernier message lu par chacun.
+    tutor_read_at: Mapped[datetime | None]
+    learner_read_at: Mapped[datetime | None]
 
     __table_args__ = (
         CheckConstraint("tutor_id <> learner_id", name="distinct_people"),
@@ -197,3 +211,49 @@ class MentoringReminder(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     local_day: Mapped[date] = mapped_column(primary_key=True)
     sent_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class MentorshipMessage(Base):
+    """Message de la conversation du lien. Retiré par son auteur ou par la modération, il garde sa
+    place sans son texte."""
+
+    __tablename__ = "mentorship_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    mentorship_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mentorships.id", ondelete="CASCADE"))
+    sender: Mapped[MentoringSide] = mapped_column(pg_enum(MentoringSide, "mentoring_side"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    removed_by: Mapped[MessageRemoval | None] = mapped_column(pg_enum(MessageRemoval, "message_removal"))
+
+    __table_args__ = (
+        CheckConstraint("char_length(body) <= 2000", name="body_length"),
+        CheckConstraint("(removed_by IS NULL) = (body <> '')", name="removed_is_empty"),
+        Index(None, "mentorship_id", "created_at", "id"),
+    )
+
+
+class MessageReport(Base):
+    """Signalement d'un message par la personne qui l'a reçu : un seul par message. Le texte est copié,
+    pour rester lisible par la modération si l'auteur supprime son message."""
+
+    __tablename__ = "message_reports"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("mentorship_messages.id", ondelete="CASCADE"), unique=True
+    )
+    reason: Mapped[str] = mapped_column(Text)
+    message_body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    status: Mapped[ReportStatus] = mapped_column(
+        pg_enum(ReportStatus, "report_status"), server_default=ReportStatus.OPEN.value
+    )
+    resolved_at: Mapped[datetime | None]
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    __table_args__ = (
+        CheckConstraint("char_length(reason) BETWEEN 5 AND 500", name="reason_length"),
+        CheckConstraint("(status = 'open') = (resolved_at IS NULL)", name="resolved_at_matches"),
+        Index(None, "status", "created_at"),
+    )

@@ -2350,7 +2350,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MessageIn"
+                "$ref": "#/components/schemas/app__modules__instructor__schemas__MessageIn"
               }
             }
           }
@@ -3175,6 +3175,271 @@
         }
       }
     },
+    "/api/v1/instructor/conversations": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Conversations As Tutor",
+        "operationId": "list_conversations_as_tutor_api_v1_instructor_conversations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Conversations As Tutor Api V1 Instructor Conversations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/conversations/{mentorship_id}/messages": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Messages As Tutor",
+        "description": "Messages de la conversation, les plus récents d'abord.",
+        "operationId": "list_messages_as_tutor_api_v1_instructor_conversations__mentorship_id__messages_get",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Send Message As Tutor",
+        "operationId": "send_message_as_tutor_api_v1_instructor_conversations__mentorship_id__messages_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__mentoring__schemas__MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/conversations/{mentorship_id}/read": {
+      "put": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Mark Conversation Read As Tutor",
+        "operationId": "mark_conversation_read_as_tutor_api_v1_instructor_conversations__mentorship_id__read_put",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/messages/{message_id}": {
+      "delete": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Delete Message As Tutor",
+        "operationId": "delete_message_as_tutor_api_v1_instructor_messages__message_id__delete",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instructor/messages/{message_id}/report": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Report Message As Tutor",
+        "operationId": "report_message_as_tutor_api_v1_instructor_messages__message_id__report_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/mentorships": {
       "get": {
         "tags": [
@@ -3778,6 +4043,271 @@
         }
       }
     },
+    "/api/v1/me/conversations": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Conversations As Learner",
+        "operationId": "list_conversations_as_learner_api_v1_me_conversations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Conversations As Learner Api V1 Me Conversations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/conversations/{mentorship_id}/messages": {
+      "get": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "List Messages As Learner",
+        "description": "Messages de la conversation, les plus récents d'abord.",
+        "operationId": "list_messages_as_learner_api_v1_me_conversations__mentorship_id__messages_get",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Send Message As Learner",
+        "operationId": "send_message_as_learner_api_v1_me_conversations__mentorship_id__messages_post",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__mentoring__schemas__MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/conversations/{mentorship_id}/read": {
+      "put": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Mark Conversation Read As Learner",
+        "operationId": "mark_conversation_read_as_learner_api_v1_me_conversations__mentorship_id__read_put",
+        "parameters": [
+          {
+            "name": "mentorship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mentorship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/messages/{message_id}": {
+      "delete": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Delete Message As Learner",
+        "operationId": "delete_message_as_learner_api_v1_me_messages__message_id__delete",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/messages/{message_id}/report": {
+      "post": {
+        "tags": [
+          "Accompagnement"
+        ],
+        "summary": "Report Message As Learner",
+        "operationId": "report_message_as_learner_api_v1_me_messages__message_id__report_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/moderation/courses": {
       "get": {
         "tags": [
@@ -4165,6 +4695,168 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/message-reports": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "List Message Reports",
+        "description": "Signalements, sans le texte des messages.",
+        "operationId": "list_message_reports_api_v1_admin_message_reports_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "resolved"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "State"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReportPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/message-reports/{report_id}/open": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Open Message Report",
+        "description": "Affiche le message signalé. Chaque lecture est inscrite au journal d'audit.",
+        "operationId": "open_message_report_api_v1_admin_message_reports__report_id__open_post",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReportDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/message-reports/{report_id}/resolve": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Resolve Message Report",
+        "operationId": "resolve_message_report_api_v1_admin_message_reports__report_id__resolve_post",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReportDetailOut"
                 }
               }
             }
@@ -7086,6 +7778,49 @@
         ],
         "title": "CompletionOut"
       },
+      "ConversationOut": {
+        "properties": {
+          "mentorshipId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mentorshipid"
+          },
+          "tutor": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "learner": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MentorshipStatus"
+          },
+          "unreadCount": {
+            "type": "integer",
+            "title": "Unreadcount"
+          },
+          "lastMessage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mentorshipId",
+          "tutor",
+          "learner",
+          "status",
+          "unreadCount",
+          "lastMessage"
+        ],
+        "title": "ConversationOut"
+      },
       "CourseBulkIn": {
         "properties": {
           "ids": {
@@ -8223,6 +8958,13 @@
             },
             "type": "array",
             "title": "Appointments"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ExportMessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
           }
         },
         "additionalProperties": false,
@@ -8235,9 +8977,35 @@
           "acceptedAt",
           "endedAt",
           "assignments",
-          "appointments"
+          "appointments",
+          "messages"
         ],
         "title": "ExportMentorshipOut"
+      },
+      "ExportMessageOut": {
+        "properties": {
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sender",
+          "body",
+          "createdAt"
+        ],
+        "title": "ExportMessageOut"
       },
       "ExportNotificationOut": {
         "properties": {
@@ -9616,21 +10384,242 @@
         ],
         "title": "MentorshipStatus"
       },
-      "MessageIn": {
+      "MessageOut": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/MentoringSide"
+          },
           "body": {
             "type": "string",
-            "maxLength": 2000,
-            "minLength": 2,
             "title": "Body"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "removedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageRemoval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reported": {
+            "type": "boolean",
+            "title": "Reported"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "body"
+          "id",
+          "sender",
+          "body",
+          "createdAt",
+          "removedBy",
+          "reported"
         ],
-        "title": "MessageIn"
+        "title": "MessageOut"
+      },
+      "MessagePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "MessagePage"
+      },
+      "MessageRemoval": {
+        "type": "string",
+        "enum": [
+          "author",
+          "moderation"
+        ],
+        "title": "MessageRemoval"
+      },
+      "MessageReportDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "author": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "reporter": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvedat"
+          },
+          "messageBody": {
+            "type": "string",
+            "title": "Messagebody"
+          },
+          "messageSentAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Messagesentat"
+          },
+          "messageRemovedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageRemoval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "reporter",
+          "reason",
+          "status",
+          "createdAt",
+          "resolvedAt",
+          "messageBody",
+          "messageSentAt",
+          "messageRemovedBy"
+        ],
+        "title": "MessageReportDetailOut"
+      },
+      "MessageReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "author": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "reporter": {
+            "$ref": "#/components/schemas/PublicUserOut"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "reporter",
+          "reason",
+          "status",
+          "createdAt",
+          "resolvedAt"
+        ],
+        "title": "MessageReportOut",
+        "description": "Sans le texte du message : il s'ouvre à part, avec une trace au journal d'audit."
+      },
+      "MessageReportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageReportOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "MessageReportPage"
       },
       "MfaCodeIn": {
         "properties": {
@@ -10742,6 +11731,22 @@
         ],
         "title": "QuizResultOut"
       },
+      "ReadIn": {
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Messageid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "messageId"
+        ],
+        "title": "ReadIn",
+        "description": "Dernier message affiché : un message arrivé entre-temps reste non lu."
+      },
       "ReadinessOut": {
         "properties": {
           "status": {
@@ -10983,6 +11988,40 @@
         ],
         "title": "ReportCourseOut"
       },
+      "ReportDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "removed",
+              "dismissed"
+            ],
+            "title": "Decision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ReportDecisionIn"
+      },
+      "ReportIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReportIn"
+      },
       "ReportInstructorOut": {
         "properties": {
           "id": {
@@ -11102,6 +12141,15 @@
           "money"
         ],
         "title": "ReportMonthOut"
+      },
+      "ReportStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "removed",
+          "dismissed"
+        ],
+        "title": "ReportStatus"
       },
       "ReportTotalOut": {
         "properties": {
@@ -12458,6 +13506,22 @@
         ],
         "title": "LessonVideoOut"
       },
+      "app__modules__instructor__schemas__MessageIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 2,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "MessageIn"
+      },
       "app__modules__instructor__schemas__QuizQuestionOut": {
         "properties": {
           "id": {
@@ -12628,6 +13692,22 @@
           "url"
         ],
         "title": "ResourceOut"
+      },
+      "app__modules__mentoring__schemas__MessageIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "MessageIn"
       }
     }
   }

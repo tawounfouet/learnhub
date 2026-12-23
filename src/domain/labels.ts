@@ -1,5 +1,13 @@
 import type { AppointmentState } from "./selectors";
-import type { AssignmentStatus, CourseLevel, CourseStatus, LessonType, Role, UserStatus } from "./types";
+import type {
+  AssignmentStatus,
+  CourseLevel,
+  CourseStatus,
+  LessonType,
+  ReportStatus,
+  Role,
+  UserStatus,
+} from "./types";
 
 // Dictionnaire unique des libellés affichés. Aucun composant ne doit traduire une valeur métier lui-même.
 
@@ -40,6 +48,12 @@ export const ASSIGNMENT_STATUS_LABELS: Record<AssignmentStatus, string> = {
   submitted: "Rendu",
   changes_requested: "À reprendre",
   done: "Terminé",
+};
+
+export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
+  open: "À traiter",
+  removed: "Message retiré",
+  dismissed: "Classé sans suite",
 };
 
 export const APPOINTMENT_STATE_LABELS: Record<AppointmentState, string> = {

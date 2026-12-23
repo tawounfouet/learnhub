@@ -14,8 +14,8 @@
 | [Catalogue et contenu](#2-catalogue-et-contenu) | 11 | J1, J2 |
 | [Apprentissage](#3-apprentissage-certificats-et-notifications) | 14 | J2, J4 |
 | [Formateur](#4-formateur) | 17 | J3, J4, v1.1 |
-| [Administration](#5-administration) | 9 | J3, J4 |
-| [Accompagnement](#6-accompagnement) | 26 | après la v1 |
+| [Administration](#5-administration) | 12 | J3, J4 |
+| [Accompagnement](#6-accompagnement) | 38 | après la v1 |
 
 ---
 
@@ -605,6 +605,9 @@ Réponse 200 : `Page<{ id: string; kind: "info" | "success" | "warning"; title: 
 | Rendez-vous proposé, confirmé, décliné ou annulé | l'autre personne | `mentoring` |
 | Lien de visio modifié ou retiré | l'autre personne | non |
 | Rendez-vous et devoirs du lendemain (la veille à 18 h) | chaque personne concernée | `mentoring` |
+| Nouveau message d'accompagnement (un seul avis avant lecture, sans le texte) | l'autre personne | `mentoring`, sauf si l'auteur a déjà écrit dans les 15 dernières minutes |
+| Message signalé | les administrateurs actifs | non |
+| Signalement traité ; message retiré par la modération | la personne qui a signalé ; l'auteur | non |
 | Proposition acceptée ou refusée, accompagnement terminé | l'autre personne | non |
 
 Les e-mails passent par l'outbox, dans la transaction de l'action. Les rappels d'apprentissage (`learningReminders`) attendent le worker planifié ; les notifications lues depuis plus de 6 mois seront purgées par lui (`purge_old`).
@@ -914,6 +917,9 @@ Toutes ces routes exigent le rôle `admin`. Chaque action d'écriture ajoute une
 | `GET /admin/payments` | admin | `listAdminPayments` | 200 |
 | `POST /admin/payments/{id}/refund` | admin | `refundPayment` | 202 |
 | `GET /admin/reviews` | admin | `listAdminReviews` | 200 |
+| `GET /admin/message-reports` | admin | `listMessageReports` | 200 |
+| `POST /admin/message-reports/{id}/open` | admin | `openMessageReport` | 200 |
+| `POST /admin/message-reports/{id}/resolve` | admin | `resolveMessageReport` | 200 |
 | `PATCH /admin/reviews/{id}` | admin | `setReviewHidden` | 200 |
 | `GET /admin/audit-log` | admin | `listAuditLog` | 200 |
 
@@ -1064,6 +1070,12 @@ Un formateur (le tuteur) suit un apprenant inscrit à l'un de ses cours (l'élè
 | `POST /instructor/appointments/{id}/answer`, `POST /me/appointments/{id}/answer` | la personne qui n'a pas proposé | 200 |
 | `POST /instructor/appointments/{id}/cancel`, `POST /me/appointments/{id}/cancel` | tuteur ; élève du lien | 200 |
 | `PUT /instructor/appointments/{id}/meeting-url`, `PUT /me/appointments/{id}/meeting-url` | tuteur ; élève du lien | 200 |
+| `GET /instructor/conversations`, `GET /me/conversations` | formateur ; connecté | 200 |
+| `GET /instructor/conversations/{id}/messages`, `GET /me/conversations/{id}/messages` | tuteur ; élève du lien | 200 |
+| `POST /instructor/conversations/{id}/messages`, `POST /me/conversations/{id}/messages` | tuteur ; élève du lien | 201 |
+| `PUT /instructor/conversations/{id}/read`, `PUT /me/conversations/{id}/read` | tuteur ; élève du lien | 204 |
+| `DELETE /instructor/messages/{id}`, `DELETE /me/messages/{id}` | auteur du message | 204 |
+| `POST /instructor/messages/{id}/report`, `POST /me/messages/{id}/report` | la personne qui l'a reçu | 204 |
 
 ### Schémas
 
@@ -1088,6 +1100,14 @@ type AssignmentDetail = Assignment & { instructions: string;
 type Appointment = { id; mentorshipId; tutor: PublicUser; learner: PublicUser; proposedBy: "tutor" | "learner";
                      title: string; startsAt: string; durationMinutes: number; meetingUrl: string | null;
                      status: "proposed" | "confirmed" | "declined" | "cancelled"; createdAt };
+type Message = { id; sender: "tutor" | "learner"; body: string;   // vide si le message a été retiré
+                 createdAt; removedBy: "author" | "moderation" | null; reported: boolean };
+type Conversation = { mentorshipId; tutor: PublicUser; learner: PublicUser; status: MentorshipStatus;
+                      unreadCount: number; lastMessage: Message | null };
+type MessageReport = { id; author: PublicUser; reporter: PublicUser; reason: string;
+                       status: "open" | "removed" | "dismissed"; createdAt; resolvedAt: string | null };
+type MessageReportDetail = MessageReport & { messageBody: string; messageSentAt: string;
+                       messageRemovedBy: "author" | "moderation" | null };
 ```
 
 ### Lien tuteur-élève
@@ -1097,7 +1117,7 @@ type Appointment = { id; mentorshipId; tutor: PublicUser; learner: PublicUser; p
 - `POST …/end` : refuse ou retire une proposition, ou termine le lien. Idempotent. Le tuteur perd alors l'accès aux devoirs ; l'élève les garde en lecture.
 - `GET /instructor/mentees` liste les liens ouverts ; `GET /me/mentorships` liste tous les liens, terminés compris.
 - Un changement de rôle ou la suppression du compte ferme les liens. La suppression du compte de l'élève efface aussi ses devoirs et ses rendus.
-- Un lien terminé est effacé 12 mois après sa fin, avec ses devoirs, ses rendus et ses rendez-vous.
+- Un lien terminé est effacé 12 mois après sa fin, avec ses devoirs, ses rendus, ses rendez-vous et ses messages.
 - La fin d'un lien, quelle qu'en soit la cause, annule ses rendez-vous à venir.
 
 ### Devoirs
@@ -1121,6 +1141,21 @@ Le tuteur et l'élève ont les mêmes droits. L'un propose, l'autre confirme ou 
 - **Lien de visio** : `{ meetingUrl: string | null }`, modifiable par les deux personnes jusqu'à la fin du rendez-vous.
 - **Listes** : `Page<Appointment>`, 50 par page, dans l'ordre chronologique. Paramètres `from` (date et heure) et `cursor`. Après la fin du lien, le tuteur ne voit plus ses rendez-vous ; l'élève les garde en lecture.
 - **Rappel** : la veille à 18 h, dans le fuseau de chacun, un seul message réunit les rendez-vous confirmés du lendemain et, pour l'élève, les devoirs à terminer.
+
+### Messagerie
+
+Une conversation par accompagnement accepté ; `{id}` d'une conversation est celui de l'accompagnement.
+
+- **Conversations** : les accompagnements en cours et, pour l'élève, ceux qui sont terminés et contiennent des messages. Après la fin du lien, le tuteur n'y a plus accès et l'élève les garde en lecture.
+- **Messages** : `Page<Message>`, 50 par page, les plus récents d'abord. Pas de temps réel : le front relit la conversation ouverte toutes les 10 secondes.
+- **Envoi** : `{ body: string }`, texte seul de 1 à 2 000 caractères, sans pièce jointe. Lien terminé : `conflict`. Limite : 120 par heure et par personne.
+- **Lecture** : `{ messageId: string }`, dernier message affiché ; ceux qui le suivent restent non lus. La date de lecture n'est pas communiquée à l'autre personne.
+- **Suppression** : par l'auteur, sans limite de temps. Le texte est effacé pour les deux personnes et le message garde sa place. Idempotent.
+- **Signalement** : `{ reason: string }`, 5 à 500 caractères, une fois par message. Le texte est copié à ce moment : la modération peut le lire même si l'auteur le supprime ensuite. L'auteur ne voit pas le signalement. Limite : 20 par heure et par personne.
+
+**Modération** (section 5) : `GET /admin/message-reports?state=open|resolved` donne une `Page<MessageReport>`, sans le texte. `POST …/open` renvoie `MessageReportDetail`, avec le seul message signalé, et écrit `message.view` au journal d'audit à chaque lecture. `POST …/resolve`, corps `{ decision: "removed" | "dismissed" }`, retire le message ou classe le signalement (`message.remove`, `message.dismiss`) ; déjà traité : `conflict`. Un administrateur qui participe à la conversation ne peut ni lire ni traiter le signalement (`conflict`). Aucune route ne donne à un administrateur le reste d'une conversation.
+
+`POST /instructor/students/{userId}/messages` (section 4) reste un envoi à sens unique, pour les apprenants qui ne sont pas accompagnés.
 
 ---
 
@@ -1195,6 +1230,8 @@ Chaque réponse porte un en-tête `X-Request-ID`, repris de la requête s'il est
 | `submitAssignment` | `POST /me/assignments/{id}/submissions` |
 | `checkAssignment` | `PUT /me/assignments/{id}/completion` |
 | `listAppointments`, `proposeAppointment`, `answerAppointment`, `cancelAppointment`, `setMeetingUrl` | Routes des rendez-vous, `/instructor/…` ou `/me/…` selon le côté |
+| `listConversations`, `listMessages`, `sendMentoringMessage`, `markConversationRead`, `deleteMessage`, `reportMessage` | Routes de la messagerie, `/instructor/…` ou `/me/…` selon le côté |
+| `listMessageReports`, `openMessageReport`, `resolveMessageReport` | `GET /admin/message-reports`, `POST …/{id}/open`, `POST …/{id}/resolve` |
 
 ## Vérifications automatiques
 

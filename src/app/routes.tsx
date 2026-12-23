@@ -40,6 +40,13 @@ const Analytics = lazy(() => import("@/pages/instructor/Analytics"));
 const AdminUsers = lazy(() => import("@/pages/admin/Users"));
 const Moderation = lazy(() => import("@/pages/admin/Moderation"));
 const Reports = lazy(() => import("@/pages/admin/Reports"));
+const LearnerMessages = lazy(() =>
+  import("@/pages/mentoring/Messages").then((m) => ({ default: m.LearnerMessages })),
+);
+const TutorMessages = lazy(() =>
+  import("@/pages/mentoring/Messages").then((m) => ({ default: m.TutorMessages })),
+);
+const MessageReports = lazy(() => import("@/pages/admin/MessageReports"));
 const AdminReviews = lazy(() => import("@/pages/admin/Reviews"));
 const AdminPayments = lazy(() => import("@/pages/admin/Payments"));
 const AuditLog = lazy(() => import("@/pages/admin/AuditLog"));
@@ -132,6 +139,7 @@ const pageRoutes: RouteObject[] = [
       { path: "certificates/:certificateId", element: <CertificateView /> },
       { path: "mentoring", element: guard("learner", <Mentoring />) },
       { path: "mentoring/agenda", element: guard("learner", <LearnerAgenda />) },
+      { path: "mentoring/messages/:mentorshipId?", element: guard("learner", <LearnerMessages />) },
       { path: "mentoring/:assignmentId", element: guard("learner", <MentoringAssignment />) },
       { path: "catalog", element: <Catalog /> },
       { path: "courses/:courseId", element: <CourseDetail /> },
@@ -150,6 +158,7 @@ const pageRoutes: RouteObject[] = [
       // Un administrateur qui enseigne peut aussi accompagner (docs/adr/0011-tuteur-formateur-existant.md).
       { path: "studio/mentoring", element: guard(STUDIO, <Mentees />) },
       { path: "studio/mentoring/agenda", element: guard(STUDIO, <TutorAgenda />) },
+      { path: "studio/mentoring/messages/:mentorshipId?", element: guard(STUDIO, <TutorMessages />) },
       { path: "studio/mentoring/:mentorshipId", element: guard(STUDIO, <MenteeDetail />) },
       {
         path: "studio/mentoring/:mentorshipId/assignments/:assignmentId",
@@ -159,6 +168,7 @@ const pageRoutes: RouteObject[] = [
       { path: "studio/moderation", element: guard("admin", <Moderation />) },
       { path: "studio/users", element: guard("admin", <AdminUsers />) },
       { path: "studio/reviews", element: guard("admin", <AdminReviews />) },
+      { path: "studio/message-reports", element: guard("admin", <MessageReports />) },
       { path: "studio/payments", element: guard("admin", <AdminPayments />) },
       { path: "studio/reports", element: guard("admin", <Reports />) },
       { path: "studio/audit", element: guard("admin", <AuditLog />) },

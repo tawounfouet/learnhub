@@ -37,6 +37,7 @@ from app.modules.identity.schemas import (
     ExportCommentOut,
     ExportEnrollmentOut,
     ExportMentorshipOut,
+    ExportMessageOut,
     ExportNotificationOut,
     ExportOut,
     ExportPaymentOut,
@@ -62,7 +63,13 @@ from app.modules.learning.models import ActivityDaily, Certificate, Enrollment, 
 from app.modules.media.garbage import discard
 from app.modules.media.service import ready_upload
 from app.modules.mentoring.lifecycle import export_rows as export_mentoring
-from app.modules.mentoring.models import Appointment, Assignment, AssignmentSubmission, Mentorship
+from app.modules.mentoring.models import (
+    Appointment,
+    Assignment,
+    AssignmentSubmission,
+    Mentorship,
+    MentorshipMessage,
+)
 from app.modules.notifications.models import Notification, NotificationKind
 from app.modules.notifications.outbox import enqueue_mail, process_outbox_batch
 from app.modules.payments.models import Payment
@@ -512,8 +519,8 @@ async def export_me(auth: CurrentAuth, db: DbSession) -> ExportOut:
             )
         ],
         mentorships=[
-            _export_mentorship(auth.user, link, rows, appointments)
-            for link, rows, appointments in await export_mentoring(db, auth.user.id)
+            _export_mentorship(auth.user, link, rows, appointments, messages)
+            for link, rows, appointments, messages in await export_mentoring(db, auth.user.id)
         ],
     )
 
@@ -523,6 +530,7 @@ def _export_mentorship(
     link: Mentorship,
     rows: list[tuple[Assignment, list[AssignmentSubmission]]],
     appointments: list[Appointment],
+    messages: list[MentorshipMessage],
 ) -> ExportMentorshipOut:
     is_learner = link.learner_id == user.id
     return ExportMentorshipOut(
@@ -566,6 +574,9 @@ def _export_mentorship(
                 created_at=a.created_at,
             )
             for a in appointments
+        ],
+        messages=[
+            ExportMessageOut(sender=m.sender.value, body=m.body, created_at=m.created_at) for m in messages
         ],
     )
 

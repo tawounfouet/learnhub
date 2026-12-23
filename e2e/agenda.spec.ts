@@ -69,6 +69,8 @@ test("agenda : un jour du calendrier filtre la liste", async ({ page }) => {
   await page.goto("/studio/mentoring/agenda");
   const all = page.getByRole("heading", { level: 2 });
   await expect(page.getByText("Point sur le nettoyage de données", { exact: true })).toBeVisible();
+  // Les échéances des devoirs arrivent après les rendez-vous : les attendre avant de compter les jours.
+  await expect(page.getByText("FizzBuzz, version fonction")).toBeVisible();
   const before = await all.count();
   // Le rendez-vous de démonstration est dans deux jours, parfois le mois suivant.
   const target = new Date(Date.now() + 2 * 24 * 3600 * 1000);

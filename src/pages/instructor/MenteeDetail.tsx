@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { CalendarPlus, ListChecks, Plus } from "lucide-react";
+import { CalendarPlus, ListChecks, MessageSquare, Plus } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -62,6 +62,12 @@ function Mentee({ mentee }: { mentee: MenteeView }) {
           <>
             <Button variant="outline" onClick={() => setEnding(true)}>
               Mettre fin
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={`/studio/mentoring/messages/${mentee.id}`}>
+                <MessageSquare aria-hidden="true" />
+                Écrire un message
+              </Link>
             </Button>
             <Button variant="outline" onClick={() => setMeeting(true)}>
               <CalendarPlus aria-hidden="true" />

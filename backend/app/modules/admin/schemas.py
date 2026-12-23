@@ -9,6 +9,7 @@ from pydantic import EmailStr, Field, StringConstraints
 from app.modules.catalog.schemas import CourseCardOut, PublicUserOut
 from app.modules.identity.models import UserRole, UserStatus
 from app.modules.identity.schemas import CamelModel, Name, ProfileOut
+from app.modules.mentoring.models import MessageRemoval, ReportStatus
 
 Decision = Literal["publish", "reject", "unpublish", "approve_revision"]
 # Identifiant de vidéo YouTube : 11 caractères.
@@ -98,6 +99,37 @@ class AdminReviewPage(CamelModel):
 class ReviewPatchIn(CamelModel):
     hidden: bool
     reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+
+# ---------- Messages signalés ----------
+
+
+class MessageReportOut(CamelModel):
+    """Sans le texte du message : il s'ouvre à part, avec une trace au journal d'audit."""
+
+    id: uuid.UUID
+    author: PublicUserOut
+    reporter: PublicUserOut
+    reason: str
+    status: ReportStatus
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+class MessageReportDetailOut(MessageReportOut):
+    message_body: str
+    message_sent_at: datetime
+    # Son auteur a pu le supprimer après le signalement.
+    message_removed_by: MessageRemoval | None
+
+
+class MessageReportPage(CamelModel):
+    items: list[MessageReportOut]
+    next_cursor: str | None
+
+
+class ReportDecisionIn(CamelModel):
+    decision: Literal["removed", "dismissed"]
 
 
 # ---------- Journal d'audit ----------

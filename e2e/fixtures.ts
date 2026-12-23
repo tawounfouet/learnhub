@@ -49,6 +49,7 @@ export const ROUTES: { role: Role; path: string; h1: RegExp }[] = [
   { role: "learner", path: "/courses/python-data-science/learn/python-data-science-m2-l3", h1: /FizzBuzz/ },
   { role: "learner", path: "/mentoring", h1: /Mon accompagnement/ },
   { role: "learner", path: "/mentoring/agenda", h1: /Mon agenda/ },
+  { role: "learner", path: "/mentoring/messages/mt-marie", h1: /Mes messages/ },
   { role: "learner", path: "/mentoring/as-nettoyage", h1: /Nettoyer un fichier de ventes/ },
   { role: "learner", path: "/profile", h1: /Mon profil/ },
   { role: "learner", path: "/settings", h1: /Paramètres/ },
@@ -65,6 +66,8 @@ export const ROUTES: { role: Role; path: string; h1: RegExp }[] = [
   { role: "instructor", path: "/studio/students", h1: /Apprenants/ },
   { role: "instructor", path: "/studio/mentoring", h1: /Accompagnement/ },
   { role: "instructor", path: "/studio/mentoring/agenda", h1: /Agenda/ },
+  { role: "instructor", path: "/studio/mentoring/messages", h1: /Messages/ },
+  { role: "instructor", path: "/studio/mentoring/messages/mt-marie", h1: /Messages/ },
   { role: "instructor", path: "/studio/mentoring/mt-marie", h1: /Marie Dupont/ },
   {
     role: "instructor",
@@ -79,6 +82,7 @@ export const ROUTES: { role: Role; path: string; h1: RegExp }[] = [
   { role: "admin", path: "/studio/moderation", h1: /Modération/ },
   { role: "admin", path: "/studio/reports", h1: /Rapports/ },
   { role: "admin", path: "/studio/reviews", h1: /Modération des avis/ },
+  { role: "admin", path: "/studio/message-reports", h1: /Messages signalés/ },
   { role: "admin", path: "/studio/payments", h1: /Paiements/ },
   { role: "admin", path: "/studio/audit", h1: /Journal d'audit/ },
 ];

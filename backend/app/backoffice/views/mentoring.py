@@ -11,7 +11,11 @@ from app.modules.mentoring.models import (
     AssignmentSubmission,
     MentoringSide,
     Mentorship,
+    MentorshipMessage,
     MentorshipStatus,
+    MessageRemoval,
+    MessageReport,
+    ReportStatus,
     SubmissionDecision,
 )
 
@@ -203,4 +207,86 @@ class AppointmentAdmin(ReadOnlyView, model=Appointment):
             "Proposé par",
             {MentoringSide.TUTOR: "Tuteur", MentoringSide.LEARNER: "Élève"},
         ),
+    ]
+
+
+class MentorshipMessageAdmin(ReadOnlyView, model=MentorshipMessage):
+    name = "Message"
+    name_plural = "Messages"
+    icon = "fa-solid fa-comments"
+    category = "Accompagnement"
+    secret_columns = ("body",)
+    column_list = [
+        MentorshipMessage.mentorship_id,
+        MentorshipMessage.sender,
+        MentorshipMessage.created_at,
+        MentorshipMessage.removed_by,
+    ]
+    column_labels = {
+        MentorshipMessage.mentorship_id: "Accompagnement",
+        MentorshipMessage.sender: "Écrit par",
+        MentorshipMessage.created_at: "Envoyé le",
+        MentorshipMessage.removed_by: "Retiré par",
+    }
+    column_formatters = {MentorshipMessage.mentorship_id: details_link("mentorship", "mentorship_id")}
+    column_formatters_detail = {
+        MentorshipMessage.mentorship_id: details_link("mentorship", "mentorship_id", full=True)
+    }
+    link_params = {"mentorship_id": MentorshipMessage.mentorship_id}
+    column_sortable_list = [MentorshipMessage.created_at]
+    column_default_sort = (MentorshipMessage.created_at, True)
+    column_filters = [
+        enum_filter(
+            MentorshipMessage.sender,
+            "Écrit par",
+            {MentoringSide.TUTOR: "Tuteur", MentoringSide.LEARNER: "Élève"},
+        ),
+        enum_filter(
+            MentorshipMessage.removed_by,
+            "Retiré par",
+            {MessageRemoval.AUTHOR: "Son auteur", MessageRemoval.MODERATION: "La modération"},
+        ),
+    ]
+
+
+class MessageReportAdmin(ReadOnlyView, model=MessageReport):
+    name = "Signalement"
+    name_plural = "Signalements"
+    icon = "fa-solid fa-flag"
+    category = "Accompagnement"
+    secret_columns = ("reason", "message_body")
+    column_list = [
+        MessageReport.message_id,
+        MessageReport.status,
+        MessageReport.created_at,
+        MessageReport.resolved_at,
+        MessageReport.resolved_by,
+    ]
+    column_labels = {
+        MessageReport.message_id: "Message",
+        MessageReport.status: "Statut",
+        MessageReport.created_at: "Signalé le",
+        MessageReport.resolved_at: "Traité le",
+        MessageReport.resolved_by: "Traité par",
+    }
+    column_formatters = {
+        MessageReport.message_id: details_link("mentorship-message", "message_id"),
+        MessageReport.resolved_by: details_link("user", "resolved_by"),
+    }
+    column_formatters_detail = {
+        MessageReport.message_id: details_link("mentorship-message", "message_id", full=True),
+        MessageReport.resolved_by: details_link("user", "resolved_by", full=True),
+    }
+    column_sortable_list = [MessageReport.created_at]
+    column_default_sort = (MessageReport.created_at, True)
+    column_filters = [
+        enum_filter(
+            MessageReport.status,
+            "Statut",
+            {
+                ReportStatus.OPEN: "À traiter",
+                ReportStatus.REMOVED: "Message retiré",
+                ReportStatus.DISMISSED: "Classé sans suite",
+            },
+        )
     ]

@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cursor import decode_cursor, encode_cursor
@@ -12,6 +12,7 @@ from app.modules.catalog.models import Course
 from app.modules.catalog.service import public_user_out
 from app.modules.community.models import CourseReview
 from app.modules.identity.models import User
+from app.modules.mentoring.models import MentoringSide, Mentorship, MentorshipMessage, MessageReport
 from app.modules.payments.models import Payment
 
 PAGE_SIZE = 50
@@ -40,6 +41,20 @@ async def _labels(db: AsyncSession, entries: list[AuditLog]) -> dict[tuple[str, 
         )
         for review_id, title, first, last in rows.all():
             labels[("review", review_id)] = f"Avis de {first} {last} sur « {title} »"
+    if ids := by_type.get("message_report"):
+        author = case(
+            (MentorshipMessage.sender == MentoringSide.TUTOR, Mentorship.tutor_id),
+            else_=Mentorship.learner_id,
+        )
+        authors = await db.execute(
+            select(MessageReport.id, User.first_name, User.last_name)
+            .join(MentorshipMessage, MentorshipMessage.id == MessageReport.message_id)
+            .join(Mentorship, Mentorship.id == MentorshipMessage.mentorship_id)
+            .join(User, User.id == author)
+            .where(MessageReport.id.in_(ids))
+        )
+        for report_id, first, last in authors.all():
+            labels[("message_report", report_id)] = f"Message de {first} {last}"
     if ids := by_type.get("payment"):
         rows = await db.execute(
             select(Payment.id, Course.title, User.first_name, User.last_name)

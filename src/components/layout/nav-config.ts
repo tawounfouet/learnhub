@@ -4,6 +4,7 @@ import {
   BookOpen,
   CreditCard,
   FileText,
+  Flag,
   GraduationCap,
   Handshake,
   HelpCircle,
@@ -78,6 +79,7 @@ export const NAV_GROUPS_BY_ROLE: Record<Role, NavGroup[]> = {
       items: [
         { icon: Users, label: "Utilisateurs", to: "/studio/users" },
         { icon: MessageSquareWarning, label: "Avis", to: "/studio/reviews" },
+        { icon: Flag, label: "Messages signalés", to: "/studio/message-reports" },
       ],
     },
     {
