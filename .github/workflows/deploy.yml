@@ -126,7 +126,7 @@ jobs:
           sbom: true
           provenance: mode=max
       - name: Attester la provenance de l'image
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/${{ github.repository }}-api
           subject-digest: ${{ steps.build.outputs.digest }}
@@ -175,7 +175,7 @@ jobs:
       - name: Calculer les sommes de contrôle
         run: sha256sum front.tar.gz backend.tar.gz release.spdx.json > checksums.sha256
       - name: Attester les archives et leur SBOM
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: checksums.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
