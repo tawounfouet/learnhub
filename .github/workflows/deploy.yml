@@ -164,7 +164,7 @@ jobs:
       # Code de l'API pour le moteur systemd (ADR 0009) ; ignoré par le moteur docker.
       - run: git archive --format=tar.gz -o backend.tar.gz HEAD:backend
       - name: Générer le SBOM SPDX de la release
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
           format: spdx-json
